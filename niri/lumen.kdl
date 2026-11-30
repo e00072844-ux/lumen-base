@@ -1,0 +1,146 @@
+// Configuración de niri para LUMEN.
+// Probar sin tocar tu sesión:  niri -c niri/lumen.kdl
+
+spawn-at-startup "lumen" "vigilar"
+// Los diálogos de contraseña (polkit) los pone la propia interfaz. El apagado
+// de pantalla y el bloqueo por
+// inactividad los lleva LUMEN según sus ajustes.
+
+prefer-no-csd
+screenshot-path "~/Imágenes/Capturas/%Y-%m-%d %H-%M-%S.png"
+
+environment {
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+    QT_QPA_PLATFORM "wayland"
+    // Las apps Qt copian el tema GTK3 (adw-gtk3), que Lumen pone según sus ajustes.
+    QT_QPA_PLATFORMTHEME "gtk3"
+    XDG_CURRENT_DESKTOP "niri"
+}
+
+
+window-rule {
+    match app-id="^dev\\.lumen\\.Ajustes$"
+    open-floating true
+    default-column-width { fixed 960; }
+    default-window-height { fixed 700; }
+}
+
+// El fondo de LUMEN también se ve en la vista general.
+layer-rule {
+    match namespace="^lumen-fondo$"
+    place-within-backdrop true
+}
+
+// Desenfoque tras la barra y tras los paneles que cubren la pantalla.
+layer-rule {
+    match namespace="^lumen-barra$"
+    background-effect {
+        blur true
+        xray false
+    }
+}
+layer-rule {
+    match namespace="^lumen-(lanzador|sesion|fondos)$"
+    background-effect {
+        blur true
+        xray false
+    }
+}
+
+// El portapapeles no sale al compartir pantalla ni en grabaciones.
+layer-rule {
+    match namespace="^lumen-portapapeles$"
+    block-out-from "screen-capture"
+}
+
+binds {
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // ── LUMEN ──
+    Mod+Space        hotkey-overlay-title="Lanzador"          { spawn "lumen" "msg" "lanzador"; }
+    Mod+D            hotkey-overlay-title="Lanzador"          { spawn "lumen" "msg" "lanzador"; }
+    Mod+S            hotkey-overlay-title="Centro de control" { spawn "lumen" "msg" "centro"; }
+    Mod+C            hotkey-overlay-title="Calendario"        { spawn "lumen" "msg" "calendario"; }
+    Mod+A            hotkey-overlay-title="Aplicaciones"      { spawn "lumen" "msg" "lanzador"; }
+    Mod+Shift+D      hotkey-overlay-title="Fijar el dock"     { spawn "lumen" "msg" "dock"; }
+    Mod+I            hotkey-overlay-title="Ajustes"           { spawn "lumen" "ajustes"; }
+    Mod+V            hotkey-overlay-title="Portapapeles"      { spawn "lumen" "msg" "portapapeles"; }
+    Mod+Period       hotkey-overlay-title="Emojis"            { spawn "lumen" "msg" "emojis"; }
+    Mod+Shift+W      hotkey-overlay-title="Fondo de pantalla" { spawn "lumen" "msg" "fondos"; }
+    Mod+Shift+E      hotkey-overlay-title="Menú de sesión"    { spawn "lumen" "msg" "sesion"; }
+    Mod+Alt+L        hotkey-overlay-title="Bloquear"          { spawn "lumen" "msg" "bloquear"; }
+
+    XF86AudioRaiseVolume  allow-when-locked=true { spawn "lumen" "msg" "volumen-subir"; }
+    XF86AudioLowerVolume  allow-when-locked=true { spawn "lumen" "msg" "volumen-bajar"; }
+    XF86AudioMute         allow-when-locked=true { spawn "lumen" "msg" "volumen-mudo"; }
+    XF86AudioMicMute      allow-when-locked=true { spawn "lumen" "msg" "micro-mudo"; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "lumen" "msg" "brillo-subir"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "lumen" "msg" "brillo-bajar"; }
+    XF86AudioPlay         allow-when-locked=true { spawn "lumen" "msg" "media-alternar"; }
+    XF86AudioNext         allow-when-locked=true { spawn "lumen" "msg" "media-siguiente"; }
+    XF86AudioPrev         allow-when-locked=true { spawn "lumen" "msg" "media-anterior"; }
+
+    // ── Programas ──
+    Mod+Return hotkey-overlay-title="Terminal" { spawn "lumen" "terminal"; }
+    Mod+B      { spawn "firefox"; }
+    Mod+E      hotkey-overlay-title="Archivos" { spawn "lumen" "archivos"; }
+
+    // ── Ventanas ──
+    Mod+Q { close-window; }
+    Mod+O repeat=false { toggle-overview; }
+    Mod+F { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+Shift+V { toggle-window-floating; }
+    Mod+R { switch-preset-column-width; }
+    Mod+Minus { set-column-width "-10%"; }
+    Mod+Equal { set-column-width "+10%"; }
+    Mod+Comma  { consume-window-into-column; }
+    Mod+Shift+Period { expel-window-from-column; }
+
+    Mod+Left  { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Up    { focus-window-or-workspace-up; }
+    Mod+Down  { focus-window-or-workspace-down; }
+    Mod+H { focus-column-left; }
+    Mod+L { focus-column-right; }
+    Mod+K { focus-window-or-workspace-up; }
+    Mod+J { focus-window-or-workspace-down; }
+
+    Mod+Shift+Left  { move-column-left; }
+    Mod+Shift+Right { move-column-right; }
+    Mod+Shift+Up    { move-window-up-or-to-workspace-up; }
+    Mod+Shift+Down  { move-window-down-or-to-workspace-down; }
+
+    Mod+Page_Down { focus-workspace-down; }
+    Mod+Page_Up   { focus-workspace-up; }
+    Mod+Shift+Page_Down { move-column-to-workspace-down; }
+    Mod+Shift+Page_Up   { move-column-to-workspace-up; }
+
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+
+    Mod+WheelScrollDown cooldown-ms=150 { focus-workspace-down; }
+    Mod+WheelScrollUp   cooldown-ms=150 { focus-workspace-up; }
+
+    Print       { screenshot; }
+    Ctrl+Print  { screenshot-screen; }
+    Alt+Print   { screenshot-window; }
+    Mod+Shift+S hotkey-overlay-title="Captura de una zona" { screenshot; }
+    Shift+Print hotkey-overlay-title="Grabar la pantalla"  { spawn "lumen" "msg" "grabar"; }
+    Ctrl+Shift+Print hotkey-overlay-title="Grabar una zona" { spawn "lumen" "msg" "grabar-zona"; }
+
+    Mod+Shift+P { power-off-monitors; }
+    Ctrl+Alt+Delete { quit; }
+}
+
+// Teclado, ratón, touchpad, puntero, ventanas, animaciones y pantallas:
+// los escribe «lumen ajustes» (Super+I). Va al final para mandar sobre lo de arriba.
+include optional=true "ajustes.kdl"

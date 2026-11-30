@@ -1,0 +1,4 @@
+target/
+__pycache__/
+# Lo genera instalar.sh con la ruta de tu carpeta personal.
+/lumen.desktop
