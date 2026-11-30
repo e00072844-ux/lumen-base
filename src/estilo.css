@@ -1,0 +1,2510 @@
+/* LUMEN — hoja de estilos única. Los colores salen de aquí. */
+
+@define-color acento #78aeed;
+@define-color acento_fondo #3584e4;
+@define-color superficie rgba(30, 30, 34, 0.84);
+@define-color superficie_solida #232327;
+/* Barra y dock: cada uno con su opacidad (Ajustes → Apariencia). */
+@define-color superficie_barra rgba(30, 30, 34, 0.84);
+@define-color borde_barra alpha(@tinta, 0.09);
+@define-color superficie_dock rgba(30, 30, 35, 0.93);
+@define-color sombra_dock rgba(0, 0, 0, 0.4);
+@define-color texto #f4f4f6;
+/* Lo que se superpone para aclarar (oscuro) u oscurecer (claro). */
+@define-color tinta #ffffff;
+@define-color borde alpha(@tinta, 0.09);
+@define-color relleno alpha(@tinta, 0.08);
+@define-color relleno_fuerte alpha(@tinta, 0.14);
+@define-color peligro #ff7b72;
+@define-color bueno #8ff0a4;
+/* Fondos hundidos (registros, vistas previas, campos de formulario). */
+@define-color hundido #000000;
+/* Texto sobre @acento y @peligro (que en el tema claro son oscuros). */
+@define-color sobre_acento #1d1d21;
+
+* {
+  font-family: "Adwaita Sans", "Inter", "Cantarell", sans-serif;
+  font-size: 14px;
+}
+
+/* Neutraliza lo que traiga el gtk.css del usuario. */
+button,
+entry,
+row,
+list,
+viewport,
+scrolledwindow,
+popover > contents {
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  text-shadow: none;
+  color: inherit;
+}
+
+list,
+viewport,
+scrolledwindow,
+row,
+row:hover {
+  background-color: transparent;
+}
+
+label {
+  color: inherit;
+}
+
+/* Lo elegido va sobre un fondo translúcido: el texto no cambia de color
+   (el tema de GTK lo pondría blanco, ilegible en el modo claro). */
+row:selected,
+flowboxchild:selected,
+gridview > child:selected {
+  color: @texto;
+}
+
+window.barra,
+window.panel,
+window.fondo {
+  background: transparent;
+  color: @texto;
+}
+
+window.fondo {
+  background: linear-gradient(145deg, #1b2440 0%, #2b2350 38%, #5a2e5e 70%, #b0545a 100%);
+}
+
+window.velo {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.tenue {
+  color: alpha(@texto, 0.6);
+  font-size: 13px;
+}
+
+.fuerte {
+  font-weight: 600;
+}
+
+.cifra {
+  font-feature-settings: "tnum";
+}
+
+/* ── Botones ─────────────────────────────────────────────────────────── */
+
+button {
+  transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+button.plano {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  color: @texto;
+  min-height: 0;
+  min-width: 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+
+button.plano:hover {
+  background: @relleno;
+}
+
+button.plano:active,
+button.plano:checked {
+  background: @relleno_fuerte;
+}
+
+button.plano:focus-visible {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.7);
+}
+
+button.redondo {
+  padding: 8px;
+  border-radius: 999px;
+}
+
+button.relleno {
+  background: @relleno;
+}
+
+button.relleno:hover {
+  background: @relleno_fuerte;
+}
+
+button.mini {
+  padding: 4px;
+}
+
+button.mini image {
+  -gtk-icon-size: 12px;
+}
+
+button.pastilla {
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: alpha(@texto, 0.75);
+}
+
+/* ── Barra ───────────────────────────────────────────────────────────── */
+
+.barra-caja {
+  background: @superficie_barra;
+  border: 1px solid @borde_barra;
+  border-radius: 16px;
+  padding: 4px 6px;
+  min-height: 32px;
+}
+
+.barra .titulo {
+  margin-left: 8px;
+  color: alpha(@texto, 0.75);
+}
+
+.barra .reloj {
+  font-weight: 600;
+  padding: 0;
+}
+
+.barra .reloj > button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: @texto;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 12px;
+  min-height: 0;
+}
+
+.barra .reloj > button:hover {
+  background: @relleno;
+}
+
+.barra .reloj > button:checked {
+  background: @relleno_fuerte;
+}
+
+.barra .estado {
+  padding: 6px 12px;
+}
+
+.barra .baja {
+  color: @peligro;
+}
+
+.escritorios {
+  padding: 0 8px;
+  min-height: 28px;
+  border-radius: 999px;
+  background: alpha(@tinta, 0.05);
+}
+
+button.escritorio {
+  min-width: 8px;
+  min-height: 8px;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  border-radius: 999px;
+  background: alpha(@tinta, 0.22);
+  transition: min-width 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background 220ms ease;
+}
+
+button.escritorio:hover {
+  background: alpha(@tinta, 0.5);
+}
+
+button.escritorio.ocupado {
+  background: alpha(@tinta, 0.6);
+}
+
+button.escritorio.urgente {
+  background: @peligro;
+}
+
+button.escritorio.activo {
+  min-width: 26px;
+  background: @acento;
+}
+
+/* Escritorios con número */
+.escritorios.numeros {
+  padding: 0 4px;
+}
+
+.escritorios.numeros button.escritorio {
+  min-width: 22px;
+  min-height: 22px;
+  background: transparent;
+  color: alpha(@texto, 0.55);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.escritorios.numeros button.escritorio.ocupado {
+  color: @texto;
+  background: alpha(@tinta, 0.08);
+}
+
+.escritorios.numeros button.escritorio:hover {
+  background: alpha(@tinta, 0.16);
+}
+
+.escritorios.numeros button.escritorio.urgente {
+  background: @peligro;
+  color: @sobre_acento;
+}
+
+.escritorios.numeros button.escritorio.activo {
+  min-width: 30px;
+  background: @acento;
+  color: @sobre_acento;
+}
+
+/* Barra pegada al borde, compacta o amplia */
+window.barra.pegada .barra-caja {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+}
+
+window.barra.pegada.abajo .barra-caja {
+  border-top: 1px solid @borde_barra;
+  border-bottom: none;
+}
+
+window.barra.compacta .barra-caja {
+  padding: 1px 4px;
+  min-height: 26px;
+}
+
+window.barra.compacta .reloj > button,
+window.barra.compacta .estado {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+
+window.barra.amplia .barra-caja {
+  padding: 7px 10px;
+  min-height: 40px;
+}
+
+/* Barra en un lado (vertical) */
+window.barra.vertical .barra-caja {
+  padding: 6px 4px;
+  min-height: 0;
+  min-width: 32px;
+}
+
+window.barra.vertical .reloj > button {
+  padding: 8px 4px;
+  font-size: 13px;
+  line-height: 1.05;
+}
+
+window.barra.vertical .estado {
+  padding: 10px 6px;
+}
+
+window.barra.vertical .escritorios {
+  padding: 8px 0;
+  min-height: 0;
+  min-width: 28px;
+}
+
+window.barra.vertical button.escritorio {
+  transition: min-height 220ms cubic-bezier(0.2, 0.8, 0.2, 1), background 220ms ease;
+}
+
+window.barra.vertical button.escritorio.activo {
+  min-width: 8px;
+  min-height: 26px;
+}
+
+window.barra.vertical .escritorios.numeros {
+  padding: 4px 0;
+}
+
+window.barra.vertical .escritorios.numeros button.escritorio.activo {
+  min-width: 22px;
+  min-height: 30px;
+}
+
+window.barra.vertical.compacta .barra-caja {
+  padding: 4px 1px;
+  min-width: 26px;
+}
+
+window.barra.vertical.amplia .barra-caja {
+  padding: 10px 7px;
+  min-width: 40px;
+}
+
+window.barra.pegada.izquierda .barra-caja {
+  border-bottom: none;
+  border-right: 1px solid @borde_barra;
+}
+
+window.barra.pegada.derecha .barra-caja {
+  border-bottom: none;
+  border-left: 1px solid @borde_barra;
+}
+
+/* ── Tarjetas y paneles ──────────────────────────────────────────────── */
+
+.tarjeta {
+  background: @superficie;
+  border: 1px solid @borde;
+  border-radius: 22px;
+  padding: 16px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.42);
+}
+
+popover.globo,
+popover.globo.background {
+  background: transparent;
+  box-shadow: none;
+  border: none;
+}
+
+popover.globo > contents {
+  background: @superficie_solida;
+  border: 1px solid @borde;
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.4);
+  color: @texto;
+}
+
+.hoy {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 2px 6px;
+}
+
+calendar {
+  background: transparent;
+  border: none;
+  color: @texto;
+  font-feature-settings: "tnum";
+}
+
+calendar > header {
+  border: none;
+}
+
+calendar > header button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  border-radius: 999px;
+  min-height: 0;
+  padding: 4px;
+}
+
+calendar > header button:hover {
+  background: @relleno;
+}
+
+calendar > grid > label.day-number {
+  border-radius: 999px;
+  min-width: 30px;
+  min-height: 30px;
+  margin: 1px;
+}
+
+calendar > grid > label.day-number:hover {
+  background: @relleno;
+}
+
+calendar > grid > label.day-number.other-month {
+  color: alpha(@texto, 0.3);
+}
+
+calendar > grid > label.today {
+  box-shadow: inset 0 0 0 1.5px @acento;
+  color: @acento;
+}
+
+calendar > grid > label.day-number:selected {
+  background: @acento_fondo;
+  color: white;
+  box-shadow: none;
+}
+
+/* ── Lanzador ────────────────────────────────────────────────────────── */
+
+.lanzador entry {
+  background: alpha(@tinta, 0.13);
+  border: none;
+  outline: none;
+  box-shadow: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 16px;
+  color: @texto;
+  caret-color: @acento;
+}
+
+.lanzador entry:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.65);
+}
+
+.lanzador scrolledwindow,
+.lanzador flowbox {
+  background: transparent;
+}
+
+.lanzador flowboxchild {
+  border-radius: 20px;
+  padding: 14px 6px 10px 6px;
+  outline: none;
+  background: transparent;
+  font-weight: 500;
+  transition: background 120ms ease;
+}
+
+.lanzador flowboxchild:hover {
+  background: alpha(@tinta, 0.08);
+}
+
+.lanzador flowboxchild:selected {
+  background: alpha(@tinta, 0.16);
+  color: @texto;
+}
+
+.lanzador flowboxchild:active {
+  background: alpha(@tinta, 0.24);
+}
+
+button.calculo {
+  background: @relleno;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  color: @texto;
+  border-radius: 18px;
+  padding: 10px 18px;
+}
+
+button.calculo:hover {
+  background: @relleno_fuerte;
+}
+
+.calculo-resultado {
+  font-size: 26px;
+  font-weight: 600;
+  font-feature-settings: "tnum";
+}
+
+.calculo-pista {
+  font-size: 12px;
+}
+
+/* ── Sesión ──────────────────────────────────────────────────────────── */
+
+.sesion {
+  padding: 20px;
+}
+
+button.accion {
+  background: @relleno;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  color: @texto;
+  border-radius: 18px;
+  min-width: 104px;
+  min-height: 104px;
+  padding: 0;
+  font-weight: 600;
+}
+
+button.accion:hover,
+button.accion:focus-visible {
+  background: alpha(@acento_fondo, 0.5);
+}
+
+button.accion.peligro:hover,
+button.accion.peligro:focus-visible {
+  background: alpha(@peligro, 0.45);
+}
+
+/* ── Centro de control ───────────────────────────────────────────────── */
+
+.avatar {
+  min-width: 42px;
+  min-height: 42px;
+  border-radius: 999px;
+  background: linear-gradient(140deg, @acento_fondo, #9141ac);
+  color: white;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.tecla {
+  background: @relleno;
+  color: @texto;
+  border-radius: 18px;
+  transition: background 160ms ease;
+}
+
+.tecla.encendida {
+  background: @acento_fondo;
+  color: white;
+}
+
+.tecla button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  color: inherit;
+  min-height: 34px;
+  transition: background 160ms ease;
+}
+
+button.tecla-principal {
+  padding: 12px 6px 12px 14px;
+  border-radius: 18px;
+}
+
+button.tecla-flecha {
+  padding: 0 9px;
+  min-width: 18px;
+  border-radius: 0 18px 18px 0;
+  border-left: 1px solid alpha(@tinta, 0.14);
+}
+
+.tecla button:hover {
+  background: alpha(@tinta, 0.1);
+}
+
+.tecla button:focus-visible {
+  box-shadow: inset 0 0 0 2px alpha(@tinta, 0.5);
+}
+
+.tecla-estado {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.deslizador {
+  background: @relleno;
+  border-radius: 999px;
+  padding: 2px 12px 2px 4px;
+}
+
+scale {
+  padding: 8px 4px;
+  min-height: 0;
+}
+
+scale trough {
+  background: alpha(@tinta, 0.14);
+  border: none;
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+scale highlight {
+  margin: 0;
+  background: @acento;
+  border: none;
+  border-radius: 999px;
+}
+
+scale slider {
+  background: white;
+  border: none;
+  border-radius: 999px;
+  min-width: 16px;
+  min-height: 16px;
+  margin: -6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+}
+
+.media {
+  background: @relleno;
+  border-radius: 18px;
+  padding: 10px;
+}
+
+.media-icono {
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 12px;
+  background: alpha(@acento_fondo, 0.4);
+}
+
+.aviso-fila {
+  background: alpha(@tinta, 0.05);
+  border-radius: 16px;
+  padding: 10px 10px 10px 12px;
+}
+
+.aviso-titulo {
+  font-weight: 600;
+}
+
+.vacio {
+  padding: 18px 0;
+}
+
+.centro scrolledwindow {
+  background: transparent;
+}
+
+/* ── Avisos y OSD ────────────────────────────────────────────────────── */
+
+.centro,
+.globo-aviso,
+.osd {
+  background: rgba(32, 32, 37, 0.95);
+}
+
+.globo-aviso {
+  margin: 6px 8px 8px 16px;
+  padding: 12px 10px 12px 14px;
+  border-radius: 18px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.osd {
+  margin: 16px;
+  padding: 12px 20px;
+  border-radius: 999px;
+}
+
+progressbar trough {
+  background: alpha(@tinta, 0.14);
+  border: none;
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+progressbar progress {
+  margin: 0;
+  background: @acento;
+  border: none;
+  border-radius: 999px;
+  min-height: 6px;
+}
+
+tooltip {
+  background: @superficie_solida;
+  border: 1px solid @borde;
+  border-radius: 10px;
+  color: @texto;
+}
+
+scrollbar {
+  background: transparent;
+  border: none;
+}
+
+scrollbar slider {
+  background: alpha(@tinta, 0.25);
+  border-radius: 999px;
+  min-width: 4px;
+}
+
+/* ── Bloqueo ─────────────────────────────────────────────────────────── */
+
+window.bloqueo {
+  color: @texto;
+}
+
+.bloqueo-velo {
+  background: rgba(8, 8, 14, 0.5);
+}
+
+.bloqueo-hora {
+  font-size: 104px;
+  font-weight: 300;
+  font-feature-settings: "tnum";
+  letter-spacing: -2px;
+}
+
+.bloqueo-fecha {
+  font-size: 20px;
+  font-weight: 500;
+  color: alpha(@texto, 0.8);
+}
+
+.avatar.grande {
+  min-width: 84px;
+  min-height: 84px;
+  font-size: 34px;
+}
+
+.bloqueo-nombre {
+  font-size: 17px;
+  font-weight: 600;
+  margin-top: 6px;
+}
+
+entry.bloqueo-clave {
+  background: alpha(@tinta, 0.12);
+  border: none;
+  outline: none;
+  box-shadow: none;
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 15px;
+  color: @texto;
+  caret-color: @acento;
+}
+
+entry.bloqueo-clave:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.7);
+}
+
+entry.bloqueo-clave:disabled {
+  opacity: 0.6;
+}
+
+.bloqueo-aviso {
+  min-height: 22px;
+  margin-top: 6px;
+  color: alpha(@texto, 0.75);
+}
+
+/* ── Bandeja y sus menús ─────────────────────────────────────────────── */
+
+.bandeja button {
+  padding: 7px;
+}
+
+.bandeja button.urgente {
+  color: @peligro;
+}
+
+popover.menu > contents {
+  padding: 6px;
+  border-radius: 16px;
+  min-width: 190px;
+}
+
+button.menu-opcion {
+  padding: 7px 12px;
+  border-radius: 10px;
+}
+
+button.menu-opcion:disabled {
+  color: alpha(@texto, 0.4);
+}
+
+.menu-titulo {
+  padding: 7px 12px 3px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: alpha(@texto, 0.55);
+}
+
+popover.menu separator {
+  background: @borde;
+  min-height: 1px;
+  margin: 4px 8px;
+}
+
+/* ── Subpáginas del centro ───────────────────────────────────────────── */
+
+.subtitulo {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+button.fila {
+  padding: 9px 10px;
+  border-radius: 12px;
+}
+
+.acento {
+  color: @acento;
+}
+
+.formulario {
+  background: @relleno;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.formulario entry {
+  background: alpha(@hundido, 0.25);
+  border-radius: 10px;
+  padding: 7px 10px;
+  color: @texto;
+  caret-color: @acento;
+}
+
+.formulario entry:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.65);
+}
+
+/* ── Selector de fondo ───────────────────────────────────────────────── */
+
+.fondos flowboxchild {
+  padding: 0;
+  border-radius: 14px;
+  outline: none;
+  background: transparent;
+}
+
+button.miniatura {
+  padding: 0;
+  border-radius: 14px;
+  background: @relleno;
+  outline: none;
+  transition: box-shadow 140ms ease;
+}
+
+button.miniatura:hover,
+button.miniatura:focus-visible {
+  box-shadow: inset 0 0 0 3px @acento;
+}
+
+.degradado {
+  background: linear-gradient(145deg, #1b2440 0%, #2b2350 38%, #5a2e5e 70%, #b0545a 100%);
+  color: white;
+  font-weight: 600;
+}
+
+.fondos scrolledwindow {
+  background: transparent;
+}
+
+/* ── Inicio de sesión ────────────────────────────────────────────────── */
+
+button.saludo-sesion {
+  padding: 7px 16px;
+  border-radius: 999px;
+  color: alpha(@texto, 0.9);
+}
+
+button.saludo-energia {
+  padding: 12px;
+}
+
+/* ── Dock ────────────────────────────────────────────────────────────── */
+
+.dock {
+  margin: 10px 14px 8px 14px;
+  padding: 7px 9px;
+  border-radius: 22px;
+  background: @superficie_dock;
+  box-shadow: 0 6px 20px @sombra_dock;
+}
+
+button.dock-app {
+  background: transparent;
+  outline: none;
+  padding: 6px 7px 3px 7px;
+  border-radius: 15px;
+  min-width: 0;
+  min-height: 0;
+}
+
+button.dock-app:hover {
+  background: @relleno;
+}
+
+button.dock-app:active {
+  background: @relleno_fuerte;
+}
+
+button.dock-rejilla {
+  padding: 10px 14px;
+  color: @texto;
+}
+
+.dock-marca {
+  min-width: 5px;
+  min-height: 4px;
+  border-radius: 999px;
+  background: alpha(@tinta, 0.45);
+  transition: min-width 200ms cubic-bezier(0.2, 0.8, 0.2, 1), background 200ms ease;
+}
+
+button.dock-app.varias .dock-marca {
+  min-width: 12px;
+}
+
+button.dock-app.enfocada .dock-marca {
+  min-width: 20px;
+  background: @acento;
+}
+
+button.dock-app:not(.abierta) .dock-marca,
+window.sin-puntos .dock-marca {
+  background: transparent;
+}
+
+.dock separator {
+  background: @borde;
+  min-width: 1px;
+  margin: 8px 3px;
+}
+
+/* ── Ventana de ajustes ──────────────────────────────────────────────── */
+
+window.ajustes {
+  background: #1d1d21;
+  color: @texto;
+}
+
+.ajustes headerbar {
+  background: #17171a;
+  color: @texto;
+  border: none;
+  box-shadow: none;
+  min-height: 38px;
+}
+
+.ajustes .lateral {
+  background: #17171a;
+  padding: 12px 8px;
+}
+
+.ajustes .lateral row {
+  padding: 10px 12px;
+  border-radius: 12px;
+  margin: 1px 0;
+  outline: none;
+  font-weight: 500;
+  transition: background 120ms ease;
+}
+
+.ajustes .lateral row:hover {
+  background: @relleno;
+}
+
+.ajustes .lateral row:selected {
+  background: alpha(@acento_fondo, 0.45);
+}
+
+.ajustes-pagina {
+  padding: 26px 34px 34px 34px;
+}
+
+.ajustes-titulo {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.ajustes-grupo {
+  font-size: 13px;
+  font-weight: 600;
+  color: alpha(@texto, 0.6);
+  margin: 12px 4px 0 4px;
+}
+
+.ajustes-tarjeta {
+  background: alpha(@tinta, 0.055);
+  border-radius: 16px;
+  padding: 4px 0;
+}
+
+.ajustes-fila {
+  padding: 11px 16px;
+  min-height: 30px;
+}
+
+.ajustes-deslizador {
+  margin: 6px 12px 10px 12px;
+}
+
+button.ajustes-boton {
+  background: @relleno_fuerte;
+  color: @texto;
+  border-radius: 10px;
+  padding: 6px 16px;
+  outline: none;
+}
+
+button.ajustes-boton:hover {
+  background: alpha(@tinta, 0.2);
+}
+
+button.ajustes-eleccion {
+  background: transparent;
+  color: @texto;
+  border-radius: 0;
+  padding: 11px 16px;
+  outline: none;
+}
+
+button.ajustes-eleccion:hover {
+  background: @relleno;
+}
+
+.opciones {
+  background: @relleno;
+  border-radius: 10px;
+  padding: 3px;
+}
+
+.opciones button {
+  background: transparent;
+  color: alpha(@texto, 0.75);
+  border-radius: 8px;
+  padding: 4px 12px;
+  min-height: 0;
+  outline: none;
+}
+
+.opciones button:hover {
+  color: @texto;
+}
+
+.opciones button:checked {
+  background: @acento_fondo;
+  color: white;
+}
+
+.opciones button:focus-visible {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.7);
+}
+
+switch {
+  background: alpha(@tinta, 0.16);
+  border: none;
+  border-radius: 999px;
+  min-width: 46px;
+  min-height: 26px;
+  padding: 0;
+  outline: none;
+  transition: background 160ms ease;
+}
+
+switch:checked {
+  background: @acento_fondo;
+}
+
+switch:focus-visible {
+  box-shadow: 0 0 0 2px alpha(@acento, 0.6);
+}
+
+switch > slider {
+  background: white;
+  border: none;
+  border-radius: 999px;
+  min-width: 20px;
+  min-height: 20px;
+  margin: 3px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+switch image {
+  opacity: 0;
+}
+
+button.muestra {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border-radius: 999px;
+  outline: none;
+  transition: box-shadow 140ms ease;
+}
+
+button.muestra:hover {
+  box-shadow: 0 0 0 2px alpha(@tinta, 0.35);
+}
+
+button.muestra.elegida {
+  box-shadow: 0 0 0 2px #1d1d21, 0 0 0 4px @texto;
+}
+
+button.muestra-azul {
+  background: #3584e4;
+}
+
+button.muestra-turquesa {
+  background: #2190a4;
+}
+
+button.muestra-verde {
+  background: #3a944a;
+}
+
+button.muestra-amarillo {
+  background: #c88800;
+}
+
+button.muestra-naranja {
+  background: #ed5b00;
+}
+
+button.muestra-rojo {
+  background: #e62d42;
+}
+
+button.muestra-rosa {
+  background: #d56199;
+}
+
+button.muestra-morado {
+  background: #9141ac;
+}
+
+button.muestra-gris {
+  background: #6f8396;
+}
+
+button.ajustes-boton.destacado {
+  background: @acento_fondo;
+  color: white;
+}
+
+button.ajustes-boton.destacado:hover {
+  background: shade(@acento_fondo, 1.12);
+}
+
+/* ── Terminal ────────────────────────────────────────────────────────── */
+
+window.terminal {
+  background: #1d1d21;
+  color: @texto;
+}
+
+.terminal-tira {
+  background: #151518;
+  padding: 5px 6px;
+}
+
+.terminal-ficha-caja {
+  border-radius: 10px;
+  transition: background 120ms ease;
+}
+
+.terminal-ficha-caja:hover {
+  background: alpha(@tinta, 0.05);
+}
+
+.terminal-ficha-caja.activa {
+  background: alpha(@tinta, 0.11);
+}
+
+button.terminal-ficha {
+  background: transparent;
+  color: alpha(@texto, 0.7);
+  padding: 5px 10px;
+  border-radius: 10px;
+  outline: none;
+  min-height: 0;
+  font-size: 13px;
+}
+
+button.terminal-ficha:checked {
+  color: @texto;
+  font-weight: 600;
+}
+
+.terminal-busqueda {
+  background: #151518;
+  padding: 6px 8px;
+}
+
+.terminal-busqueda entry {
+  background: @relleno;
+  border-radius: 10px;
+  padding: 5px 10px;
+  color: @texto;
+  caret-color: @acento;
+}
+
+.terminal-busqueda entry:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.65);
+}
+
+.terminal scrolledwindow {
+  background: transparent;
+}
+
+/* ── Diálogos de las aplicaciones ────────────────────────────────────── */
+
+window.dialogo {
+  background: #232327;
+  color: @texto;
+}
+
+.dialogo-caja {
+  padding: 22px 24px 20px 24px;
+}
+
+entry.dialogo-entrada {
+  background: alpha(@tinta, 0.09);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: @texto;
+  caret-color: @acento;
+}
+
+entry.dialogo-entrada:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.7);
+}
+
+entry selection {
+  background: alpha(@acento_fondo, 0.6);
+  color: white;
+}
+
+button.ajustes-boton.peligroso {
+  background: alpha(@peligro, 0.85);
+  color: @sobre_acento;
+  font-weight: 600;
+}
+
+button.ajustes-boton.peligroso:hover {
+  background: @peligro;
+}
+
+button.ajustes-boton:focus-visible {
+  box-shadow: 0 0 0 2px alpha(@acento, 0.7);
+}
+
+checkbutton.dialogo-casilla {
+  color: alpha(@texto, 0.85);
+  outline: none;
+}
+
+checkbutton.dialogo-casilla check {
+  min-width: 16px;
+  min-height: 16px;
+  margin-right: 8px;
+  border-radius: 5px;
+  background: alpha(@tinta, 0.14);
+  border: none;
+  -gtk-icon-size: 14px;
+}
+
+checkbutton.dialogo-casilla check:checked {
+  background: @acento_fondo;
+  color: white;
+}
+
+/* ── Archivos ────────────────────────────────────────────────────────── */
+
+window.archivos {
+  background: #1d1d21;
+  color: @texto;
+}
+
+.archivos scrolledwindow {
+  background: transparent;
+}
+
+.archivos-lateral {
+  background: #17171a;
+  padding: 10px 8px;
+}
+
+.archivos-lateral .ajustes-grupo {
+  margin: 14px 8px 4px 8px;
+}
+
+button.sitio {
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+button.sitio.actual {
+  background: alpha(@acento_fondo, 0.42);
+}
+
+.archivos-superior {
+  padding: 8px 10px 6px 8px;
+}
+
+.migas {
+  background: @relleno;
+  border-radius: 10px;
+  padding: 2px 6px;
+  min-height: 30px;
+}
+
+button.miga {
+  padding: 3px 8px;
+  border-radius: 8px;
+  color: alpha(@texto, 0.7);
+}
+
+button.miga.ultima {
+  color: @texto;
+  font-weight: 600;
+}
+
+entry.ruta-entrada,
+.archivos-buscar entry {
+  background: @relleno;
+  border-radius: 10px;
+  padding: 5px 12px;
+  min-height: 24px;
+  color: @texto;
+  caret-color: @acento;
+}
+
+entry.ruta-entrada:focus-within,
+.archivos-buscar entry:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.65);
+}
+
+.archivos-buscar {
+  padding: 0 10px 6px 10px;
+}
+
+gridview.archivos-rejilla,
+listview.archivos-lista {
+  background: transparent;
+  color: @texto;
+  padding: 6px 10px;
+}
+
+gridview.archivos-rejilla > child {
+  border-radius: 14px;
+  padding: 10px 4px 8px 4px;
+  margin: 2px;
+  outline: none;
+  transition: background 100ms ease;
+}
+
+listview.archivos-lista > row {
+  border-radius: 10px;
+  padding: 6px 10px;
+  outline: none;
+}
+
+gridview.archivos-rejilla > child:hover,
+listview.archivos-lista > row:hover {
+  background: alpha(@tinta, 0.06);
+}
+
+gridview.archivos-rejilla > child:selected,
+listview.archivos-lista > row:selected {
+  background: alpha(@acento_fondo, 0.42);
+}
+
+gridview.archivos-rejilla > child:focus-visible,
+listview.archivos-lista > row:focus-visible {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.6);
+}
+
+gridview.archivos-rejilla > rubberband,
+listview.archivos-lista > rubberband {
+  background: alpha(@acento_fondo, 0.2);
+  border: 1px solid alpha(@acento, 0.7);
+  border-radius: 4px;
+}
+
+.cortado {
+  opacity: 0.45;
+}
+
+.archivos-vacio {
+  font-size: 16px;
+}
+
+.archivos-pie {
+  padding: 6px 14px 8px 14px;
+  font-size: 13px;
+  color: alpha(@texto, 0.65);
+}
+
+.archivos-progreso {
+  background: #232327;
+  padding: 8px 14px;
+}
+
+/* ── Archivos: pestañas, búsqueda en subcarpetas y soltar ────────────── */
+
+.terminal-ficha-caja.activa button.terminal-ficha {
+  color: @texto;
+  font-weight: 600;
+}
+
+button.archivos-hondo {
+  background: @relleno;
+  color: alpha(@texto, 0.75);
+  border-radius: 10px;
+  padding: 5px 12px;
+  min-height: 0;
+  font-size: 13px;
+}
+
+button.archivos-hondo:checked {
+  background: alpha(@acento, 0.28);
+  color: @texto;
+}
+
+.celda:drop(active),
+.renglon:drop(active),
+button.sitio:drop(active),
+.terminal-ficha-caja:drop(active) {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.8);
+  border-radius: 10px;
+}
+
+/* ── Portapapeles ────────────────────────────────────────────────────── */
+
+.clip entry {
+  background: @relleno;
+  border-radius: 14px;
+  padding: 9px 14px;
+  font-size: 15px;
+  color: @texto;
+  caret-color: @acento;
+}
+
+.clip entry:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.65);
+}
+
+.clip button.pastilla.activa {
+  background: alpha(@acento_fondo, 0.4);
+  color: @texto;
+}
+
+.clip row {
+  border-radius: 12px;
+  padding: 7px 6px 7px 12px;
+  min-height: 30px;
+  outline: none;
+  transition: background 120ms ease;
+}
+
+.clip row:hover {
+  background: alpha(@tinta, 0.06);
+}
+
+.clip row:selected {
+  background: @relleno_fuerte;
+}
+
+.clip-icono {
+  color: alpha(@texto, 0.55);
+}
+
+.clip-mini {
+  border-radius: 6px;
+}
+
+/* Las acciones de cada fila solo se ven en la fila señalada o elegida. */
+button.clip-accion {
+  opacity: 0;
+}
+
+.clip row:hover button.clip-accion,
+.clip row:selected button.clip-accion {
+  opacity: 0.6;
+}
+
+.clip row button.clip-accion:hover {
+  opacity: 1;
+}
+
+.clip row button.clip-accion.fijado {
+  opacity: 1;
+  color: @acento;
+}
+
+.clip-vista {
+  background: alpha(@hundido, 0.2);
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+
+.clip-texto {
+  font-family: "Adwaita Mono", "JetBrains Mono", monospace;
+  font-size: 13px;
+}
+
+.clip-texto.tenue {
+  font-family: inherit;
+}
+
+/* ── Pulso (monitor del sistema) ─────────────────────────────────────── */
+
+window.pulso {
+  background: #1d1d21;
+  color: @texto;
+}
+
+.pulso-raiz {
+  padding: 16px 20px 12px 20px;
+}
+
+.pulso scrolledwindow {
+  background: transparent;
+}
+
+.pulso-tarjeta {
+  background: alpha(@tinta, 0.055);
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+
+.pulso-titulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: alpha(@texto, 0.6);
+}
+
+.pulso-cifra {
+  font-size: 28px;
+  font-weight: 700;
+  font-feature-settings: "tnum";
+}
+
+/* Las curvas se dibujan con el color del texto de su área. */
+.pulso-curva {
+  color: @acento;
+  margin-top: 6px;
+}
+
+.pulso entry {
+  background: @relleno;
+  border-radius: 10px;
+  padding: 6px 12px;
+  min-height: 24px;
+  color: @texto;
+  caret-color: @acento;
+}
+
+.pulso entry:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.65);
+}
+
+.pulso-cabecera {
+  padding: 4px 14px 0 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: alpha(@texto, 0.6);
+}
+
+.pulso-cabecera label {
+  font-size: 13px;
+}
+
+.pulso-fila {
+  padding: 6px 14px;
+  border-radius: 10px;
+  transition: background 120ms ease;
+}
+
+.pulso-fila:hover {
+  background: alpha(@tinta, 0.06);
+}
+
+.pulso-fila.elegida {
+  background: alpha(@acento_fondo, 0.4);
+}
+
+.pulso-app {
+  padding: 10px 16px;
+}
+
+button.ajustes-boton:disabled {
+  opacity: 0.4;
+}
+
+/* ── Ajustes: piezas nuevas ───────────────────────────────────────────── */
+
+.ajustes-nota {
+  margin: 0 4px;
+  font-size: 13px;
+}
+
+.ajustes entry,
+.ajustes passwordentry {
+  background: @relleno;
+  color: @texto;
+  border-radius: 10px;
+  padding: 5px 10px;
+  min-height: 24px;
+}
+
+.ajustes entry:focus-within,
+.ajustes passwordentry:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.6);
+}
+
+.ajustes scale.ajustes-barra trough {
+  min-height: 6px;
+}
+
+button.tema {
+  background: transparent;
+  padding: 6px;
+  border-radius: 14px;
+  outline: none;
+}
+
+button.tema:hover {
+  background: @relleno;
+}
+
+button.tema.elegida {
+  box-shadow: inset 0 0 0 2px @acento;
+  background: alpha(@acento_fondo, 0.15);
+}
+
+button.ajustes-marca {
+  background: @relleno;
+  color: @texto;
+  border-radius: 10px;
+  padding: 6px 12px;
+  outline: none;
+}
+
+button.ajustes-marca:hover {
+  background: @relleno_fuerte;
+}
+
+button.ajustes-marca:checked {
+  background: alpha(@acento_fondo, 0.55);
+}
+
+.tecla-atajo {
+  font-family: monospace;
+  font-size: 12px;
+  background: @relleno;
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+.ajustes .lateral scrolledwindow,
+scrolledwindow.lateral {
+  background: #17171a;
+}
+
+/* Notas de Bóveda y cajas de texto en ventanas tipo Pulso */
+.pulso textview.pulso-notas,
+.pulso textview.pulso-notas > text {
+  background: @relleno;
+  color: @texto;
+  border-radius: 10px;
+}
+
+.pulso textview.pulso-notas {
+  padding: 8px;
+}
+
+.pulso entry,
+.pulso passwordentry,
+.pulso searchentry {
+  background: @relleno;
+  color: @texto;
+  border-radius: 10px;
+  padding: 5px 10px;
+  min-height: 24px;
+}
+
+.pulso progressbar trough {
+  min-height: 6px;
+  border-radius: 999px;
+  background: @relleno;
+}
+
+.pulso progressbar progress {
+  min-height: 6px;
+  border-radius: 999px;
+  background: @acento_fondo;
+}
+
+.opciones button.alerta {
+  color: @peligro;
+}
+
+.opciones button.alerta:checked {
+  color: @texto;
+  box-shadow: inset 0 -2px 0 @peligro;
+}
+
+.pulso-cifra.buena {
+  color: @bueno;
+}
+
+.pulso-tarjeta.alerta {
+  box-shadow: inset 0 0 0 1px alpha(@acento, 0.6);
+  background: alpha(@acento_fondo, 0.12);
+}
+
+.pulso-tarjeta.elegida {
+  box-shadow: inset 0 0 0 2px @acento;
+}
+
+.nexo-codigo {
+  font-family: monospace;
+  font-size: 34px;
+  letter-spacing: 6px;
+  color: @acento;
+}
+
+/* ── Grabación de pantalla ── */
+button.grabando {
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: alpha(@peligro, 0.16);
+    color: @peligro;
+}
+button.grabando:hover {
+    background: alpha(@peligro, 0.26);
+}
+.grabando-punto {
+    min-width: 8px;
+    min-height: 8px;
+    border-radius: 999px;
+    background: @peligro;
+}
+
+/* ── Permisos (agente de polkit) ── */
+.permiso {
+  padding: 26px 26px 20px 26px;
+}
+.permiso-icono {
+  color: @acento;
+}
+.permiso-inicial {
+  min-width: 34px;
+  min-height: 34px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, @acento_fondo, #9141ac);
+  color: white;
+  font-weight: 700;
+}
+.permiso-error {
+  color: @peligro;
+  font-size: 13px;
+}
+.permiso-detalles {
+  font-size: 12px;
+  margin-top: 6px;
+}
+.permiso-mas > title {
+  color: alpha(@texto, 0.6);
+  font-size: 13px;
+}
+@keyframes sacudir {
+  0% { margin-left: 0; margin-right: 0; }
+  20% { margin-left: 18px; margin-right: 0; }
+  40% { margin-left: 0; margin-right: 18px; }
+  60% { margin-left: 12px; margin-right: 0; }
+  80% { margin-left: 0; margin-right: 6px; }
+  100% { margin-left: 0; margin-right: 0; }
+}
+.permiso.sacudir {
+  animation: sacudir 0.4s ease-out;
+}
+
+/* ── Emojis ──────────────────────────────────────────────────────────── */
+
+.emojis entry {
+  background: @relleno;
+  border-radius: 14px;
+  padding: 9px 14px;
+  font-size: 15px;
+  color: @texto;
+  caret-color: @acento;
+}
+
+.emojis entry:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.65);
+}
+
+.emojis button.emoji-pestana,
+.emojis button.emoji-tono {
+  font-family: "Noto Color Emoji";
+  font-size: 18px;
+  padding: 4px 0;
+  border-radius: 12px;
+  min-width: 40px;
+}
+
+.emojis button.emoji-pestana.activa {
+  background: alpha(@acento_fondo, 0.4);
+}
+
+.emoji-titulo {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 2px 4px 0 4px;
+}
+
+.emojis flowbox {
+  background: transparent;
+}
+
+.emojis flowboxchild {
+  border-radius: 12px;
+  padding: 4px 0;
+  outline: none;
+  transition: background 100ms ease;
+}
+
+.emojis flowboxchild:hover {
+  background: @relleno;
+}
+
+.emojis flowboxchild:selected {
+  background: @relleno_fuerte;
+}
+
+label.emoji {
+  font-family: "Noto Color Emoji";
+  font-size: 26px;
+}
+
+.emoji-ayuda {
+  font-size: 12px;
+}
+
+/* ── Recursos (medidor de la barra y su globo) ───────────────────────── */
+
+.barra .recursos > button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: @texto;
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+
+.barra .recursos > button:hover {
+  background: @relleno;
+}
+
+.barra .recursos > button:checked {
+  background: @relleno_fuerte;
+}
+
+.recursos-pieza {
+  background: @relleno;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.recursos-valor {
+  font-weight: 600;
+  color: @acento;
+}
+
+.recursos-grafica {
+  margin: 2px 0;
+}
+
+levelbar.recursos-barra trough {
+  min-height: 6px;
+  border-radius: 999px;
+  background: alpha(@tinta, 0.1);
+  border: none;
+  box-shadow: none;
+}
+
+levelbar.recursos-barra block.filled {
+  min-height: 6px;
+  border-radius: 999px;
+  background: @acento;
+  border: none;
+}
+
+levelbar.recursos-barra.alto block.filled {
+  background: @peligro;
+}
+
+levelbar.recursos-barra block.empty {
+  background: transparent;
+  border: none;
+}
+
+.recursos-opcion {
+  padding: 4px 4px;
+}
+
+.recursos-segmentos {
+  background: @relleno;
+  border-radius: 999px;
+  padding: 3px;
+  margin-top: 2px;
+}
+
+.recursos-segmentos > button {
+  border-radius: 999px;
+  padding: 5px 6px;
+  font-size: 13px;
+  background: transparent;
+}
+
+.recursos-segmentos > button:checked {
+  background: @acento_fondo;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* ── Terminal nueva (motor propio) ───────────────────────────────────── */
+
+.terminal-ficha-icono {
+  opacity: 0.65;
+  -gtk-icon-size: 14px;
+}
+
+.terminal-ficha-caja.activa .terminal-ficha-icono {
+  opacity: 1;
+  color: @acento;
+}
+
+.terminal-ficha-punto {
+  min-width: 6px;
+  min-height: 6px;
+  border-radius: 3px;
+  background: transparent;
+}
+
+.terminal-ficha-caja.actividad .terminal-ficha-punto {
+  background: alpha(@acento, 0.9);
+}
+
+.terminal-ficha-caja.campana .terminal-ficha-punto {
+  background: #e9b824;
+}
+
+scrollbar.terminal-desliza {
+  background: transparent;
+}
+
+.terminal-busqueda entry.sin-resultados {
+  box-shadow: inset 0 0 0 2px alpha(#e0434b, 0.7);
+}
+
+/* Paneles */
+window.terminal-nueva paned > separator {
+  background: alpha(@tinta, 0.10);
+  min-width: 1px;
+  min-height: 1px;
+}
+
+.terminal-panel.inactivo lienzo-terminal {
+  opacity: 0.62;
+}
+
+button.terminal-tira-boton {
+  background: transparent;
+  border-radius: 10px;
+  padding: 5px 8px;
+  min-height: 0;
+  color: alpha(@texto, 0.7);
+}
+
+button.terminal-tira-boton:checked {
+  background: alpha(@acento, 0.22);
+  color: @texto;
+}
+
+/* Barra lateral */
+.terminal-lateral {
+  background: #151518;
+  padding: 6px 6px 8px 6px;
+  border-right: 1px solid alpha(@tinta, 0.07);
+}
+
+.terminal-lateral-cabeza button.terminal-lateral-pestana {
+  background: transparent;
+  border-radius: 9px;
+  padding: 4px 0;
+  min-height: 0;
+  color: alpha(@texto, 0.6);
+}
+
+.terminal-lateral-cabeza button.terminal-lateral-pestana:checked {
+  background: alpha(@tinta, 0.10);
+  color: @acento;
+}
+
+.terminal-lateral-ruta {
+  font-size: 12px;
+  color: alpha(@texto, 0.6);
+  padding-left: 4px;
+}
+
+.terminal-lateral scrolledwindow,
+.terminal-lateral-lista {
+  background: transparent;
+}
+
+.terminal-lateral-lista row {
+  border-radius: 8px;
+  padding: 4px 6px;
+  min-height: 0;
+  color: alpha(@texto, 0.85);
+}
+
+.terminal-lateral-lista row:hover {
+  background: alpha(@tinta, 0.06);
+}
+
+.terminal-lateral-lista row:selected {
+  background: alpha(@acento, 0.26);
+  color: @texto;
+}
+
+.terminal-lateral .monospace {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 12px;
+}
+
+.terminal-lateral-icono {
+  opacity: 0.65;
+  -gtk-icon-size: 14px;
+}
+
+.terminal-lateral-detalle {
+  font-size: 11px;
+  color: alpha(@texto, 0.5);
+}
+
+button.terminal-lateral-anadir {
+  background: @relleno;
+  border-radius: 9px;
+  padding: 5px 10px;
+  min-height: 0;
+  color: alpha(@texto, 0.85);
+}
+
+.terminal-lateral searchentry,
+.terminal-lateral entry {
+  background: @relleno;
+  border-radius: 9px;
+  padding: 3px 8px;
+  min-height: 0;
+  color: @texto;
+}
+
+/* Barra de estado */
+.terminal-estado {
+  background: #151518;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: alpha(@texto, 0.6);
+}
+
+button.terminal-estado-boton {
+  background: transparent;
+  padding: 1px 6px;
+  min-height: 0;
+  border-radius: 7px;
+  color: alpha(@texto, 0.75);
+}
+
+button.terminal-estado-boton:hover {
+  background: alpha(@tinta, 0.08);
+}
+
+button.terminal-estado-boton image {
+  -gtk-icon-size: 12px;
+}
+
+.terminal-estado-rama {
+  color: @acento;
+}
+
+.terminal-estado-programa {
+  color: #3fc57f;
+}
+
+.terminal-estado-mensaje {
+  color: #e9b824;
+}
+
+.terminal-estado-tamano {
+  color: alpha(@texto, 0.4);
+}
+
+.terminal-estado label.bien {
+  color: #3fc57f;
+}
+
+.terminal-estado label.mal {
+  color: #e0434b;
+}
+
+/* Cabecera flotante de los bloques */
+.terminal-cabecera {
+  background: alpha(#1d1d21, 0.94);
+  border: 1px solid alpha(@tinta, 0.10);
+  border-radius: 10px;
+  padding: 2px 4px 2px 8px;
+  box-shadow: 0 2px 8px alpha(black, 0.35);
+}
+
+.terminal-cabecera.pegada {
+  border-radius: 10px;
+  background: alpha(#1d1d21, 0.97);
+}
+
+.terminal-cabecera-orden {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 12px;
+  color: alpha(@texto, 0.85);
+  margin-right: 8px;
+}
+
+.terminal-cabecera-resultado {
+  font-size: 12px;
+  margin-right: 6px;
+}
+
+.terminal-cabecera-resultado.bien { color: #3fc57f; }
+.terminal-cabecera-resultado.mal { color: #e0434b; }
+.terminal-cabecera-resultado.corre { color: #4a94f0; }
+
+button.terminal-cabecera-boton {
+  background: transparent;
+  border-radius: 7px;
+  padding: 3px 6px;
+  min-height: 0;
+  min-width: 0;
+  color: alpha(@texto, 0.75);
+}
+
+button.terminal-cabecera-boton:hover {
+  background: alpha(@tinta, 0.10);
+  color: @texto;
+}
+
+button.terminal-cabecera-boton:disabled {
+  color: alpha(@texto, 0.25);
+}
+
+button.terminal-cabecera-boton image {
+  -gtk-icon-size: 14px;
+}
+
+/* Editor de órdenes */
+.terminal-editor {
+  background: #18181c;
+  border-top: 1px solid alpha(@tinta, 0.10);
+  padding: 5px 12px 7px 10px;
+}
+
+.terminal-editor-carpeta {
+  font-size: 11px;
+  color: alpha(@texto, 0.55);
+}
+
+.terminal-editor-rama {
+  font-size: 11px;
+  color: alpha(@texto, 0.75);
+}
+
+.terminal-editor-ayuda {
+  font-size: 11px;
+  color: alpha(@texto, 0.28);
+}
+
+.terminal-editor-flecha {
+  color: @acento;
+  font-weight: bold;
+  font-family: "Adwaita Mono", monospace;
+  font-size: 11pt;
+  margin-top: 2px;
+}
+
+textview.terminal-editor-vista,
+textview.terminal-editor-vista text {
+  background: transparent;
+  color: @texto;
+  font-family: "Adwaita Mono", monospace;
+  font-size: 11pt;
+  caret-color: @acento;
+}
+
+.terminal-editor-sombra {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 11pt;
+  color: alpha(@texto, 0.32);
+}
+
+.terminal-editor-globo .terminal-editor-lista {
+  background: transparent;
+}
+
+.terminal-editor-lista row {
+  padding: 2px 10px;
+  border-radius: 7px;
+  min-height: 0;
+}
+
+.terminal-editor-lista row:selected {
+  background: alpha(@tinta, 0.14);
+  color: @texto;
+}
+
+.terminal-editor-lista .monospace {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 10.5pt;
+}
+
+/* Paleta de órdenes */
+.terminal-paleta {
+  background: #1d1d21;
+  border: 1px solid alpha(@tinta, 0.12);
+  border-radius: 14px;
+  padding: 10px;
+  box-shadow: 0 10px 32px alpha(black, 0.5);
+}
+
+.terminal-paleta searchentry,
+.terminal-paleta entry {
+  background: @relleno;
+  border-radius: 10px;
+  padding: 6px 10px;
+  min-height: 0;
+  color: @texto;
+  caret-color: @acento;
+}
+
+.terminal-paleta-lista {
+  background: transparent;
+}
+
+.terminal-paleta-lista row {
+  border-radius: 9px;
+  padding: 5px 8px;
+  min-height: 0;
+  color: alpha(@texto, 0.9);
+}
+
+.terminal-paleta-lista row:selected {
+  background: alpha(@tinta, 0.12);
+  color: @texto;
+}
+
+.terminal-paleta-icono {
+  -gtk-icon-size: 16px;
+  opacity: 0.7;
+}
+
+.terminal-paleta-detalle {
+  font-size: 11px;
+  color: alpha(@texto, 0.5);
+  font-family: "Adwaita Mono", monospace;
+}
+
+.terminal-paleta-atajo {
+  font-size: 11px;
+  color: alpha(@texto, 0.45);
+  background: alpha(@tinta, 0.07);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.terminal-paleta-titulo {
+  font-weight: 700;
+  font-size: 14px;
+  color: @texto;
+}
+
+.terminal-paleta-campo {
+  font-size: 12px;
+  color: alpha(@texto, 0.7);
+  margin-top: 2px;
+}
+
+button.terminal-paleta-boton {
+  background: @relleno;
+  border-radius: 9px;
+  padding: 5px 12px;
+  min-height: 0;
+  color: @texto;
+}
+
+button.terminal-paleta-boton.destacado {
+  background: alpha(@acento, 0.85);
+  color: white;
+}
+
+/* BIA en la terminal */
+.terminal-bia {
+  background: #151518;
+  border-left: 1px solid alpha(@tinta, 0.08);
+  padding: 8px 10px 10px 10px;
+}
+
+.terminal-bia-titulo {
+  font-weight: 800;
+  font-size: 14px;
+  letter-spacing: 2px;
+  color: @acento;
+}
+
+.terminal-bia-local {
+  font-size: 11px;
+  color: #3fc57f;
+  background: alpha(#3fc57f, 0.12);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+
+.terminal-bia-ayuda {
+  font-size: 12px;
+  color: alpha(@texto, 0.5);
+}
+
+.terminal-bia-tu {
+  background: alpha(@acento, 0.16);
+  border-radius: 10px;
+  padding: 6px 10px;
+  color: @texto;
+  margin-left: 30px;
+}
+
+.terminal-bia-respuesta {
+  color: alpha(@texto, 0.92);
+  font-size: 13px;
+}
+
+.terminal-bia-error {
+  color: #e0434b;
+}
+
+.terminal-bia-estado {
+  font-size: 12px;
+  color: #4a94f0;
+}
+
+.terminal-bia-tarjeta {
+  background: #0f0f12;
+  border: 1px solid alpha(@tinta, 0.10);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.terminal-bia-codigo {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 10.5pt;
+  color: @texto;
+}
+
+.terminal-bia-aviso {
+  font-size: 12px;
+  color: #e9b824;
+}
+
+button.terminal-bia-boton {
+  background: @relleno;
+  border-radius: 8px;
+  padding: 3px 10px;
+  min-height: 0;
+  font-size: 12px;
+  color: @texto;
+}
+
+button.terminal-bia-boton.destacado {
+  background: alpha(@acento, 0.85);
+  color: white;
+}
+
+.terminal-bia entry {
+  background: @relleno;
+  border-radius: 10px;
+  padding: 5px 10px;
+  min-height: 0;
+  color: @texto;
+  caret-color: @acento;
+}
+
+/* ── Ayuda de atajos (Ctrl+?) ──────────────────────────────────────────── */
+
+window.atajos .atajos-programa {
+  font-size: 15px;
+  font-weight: 700;
+  margin: 14px 0 2px 4px;
+}
+
+window.atajos .atajos-grupo {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: alpha(@texto, 0.6);
+  margin: 10px 0 2px 4px;
+}
+
+window.atajos .atajos-fila {
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+
+window.atajos .atajos-fila:hover {
+  background: alpha(@tinta, 0.05);
+}
+
+window.atajos .atajos-teclas {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 12px;
+  color: @acento;
+}
+
+.biacodigo-bia-medidor {
+  font-size: 11px;
+  color: alpha(@texto, 0.55);
+}
+
+.biacodigo-bia-medidor.largo {
+  color: #e9b824;
+}
+
+.biacodigo-bia-medidor.lleno {
+  color: @peligro;
+}
+
+
+/* ── Piezas compartidas (venían con Escudo, Discos y BIA) ─────────────── */
+
+.etiqueta {
+  background: @relleno;
+  border-radius: 999px;
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: alpha(@texto, 0.8);
+}
+
+.etiqueta.buena {
+  background: alpha(@acento_fondo, 0.35);
+  color: @texto;
+}
+
+.etiqueta.aviso {
+  background: alpha(@peligro, 0.22);
+  color: @peligro;
+}
+
+.aviso-texto,
+.pulso-cifra.peligro {
+  color: @peligro;
+}
+
+/* Texto sobre los dibujos (barra de particiones, mapa de espacio). */
+.rotulo {
+  font-size: 12px;
+  font-weight: 500;
+  color: alpha(@texto, 0.92);
+}
+
+.aviso-boton {
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: alpha(@tinta, 0.08);
+  font-weight: 600;
+}
+
+.aviso-boton:hover {
+  background: alpha(@tinta, 0.16);
+}
