@@ -31,8 +31,16 @@ cat > "$BIN/lumen-sesion" <<FIN
 export NIRI_CONFIG="$CFG/niri.kdl"
 LOG="\${XDG_STATE_HOME:-\$HOME/.local/state}/lumen/sesion.log"
 mkdir -p "\$(dirname "\$LOG")"
+
+# Comprobaciones antes de arrancar: si algo falta, decirlo en vez de no abrir nada.
+falla() { echo "lumen-sesion: \$*" >&2; exit 1; }
+command -v niri >/dev/null 2>&1 || falla "no encuentro niri. ¿Está instalado?"
+[ -z "\$WAYLAND_DISPLAY" ] || falla "ya estás dentro de una sesión gráfica. Para probar en una ventana: niri -c \$NIRI_CONFIG"
+[ -n "\$XDG_RUNTIME_DIR" ] || falla "falta XDG_RUNTIME_DIR: elogind no abrió tu sesión. Comprueba que elogind está encendido (ls /var/service) y vuelve a entrar en la consola con tu usuario (no con su ni por ssh)."
+
 if command -v niri-session >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
     niri-session >"\$LOG" 2>&1
+    ESTADO=\$?
     systemctl --user unset-environment NIRI_CONFIG
 else
     # Sin systemd nadie arranca el sonido: se hace aquí, dentro del mismo bus de
@@ -44,11 +52,19 @@ else
     fi
     exec niri --session'
     if [ -z "\$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
-        exec dbus-run-session sh -c "\$ARRANQUE" >"\$LOG" 2>&1
+        dbus-run-session sh -c "\$ARRANQUE" >"\$LOG" 2>&1
     else
-        exec sh -c "\$ARRANQUE" >"\$LOG" 2>&1
+        sh -c "\$ARRANQUE" >"\$LOG" 2>&1
     fi
+    ESTADO=\$?
 fi
+
+# Si niri se cerró con error, enseñar el porqué aquí mismo.
+if [ "\$ESTADO" -ne 0 ]; then
+    echo "lumen-sesion: niri se cerró con error (\$ESTADO). Últimas líneas de \$LOG:" >&2
+    tail -n 25 "\$LOG" >&2
+fi
+exit "\$ESTADO"
 FIN
 chmod 755 "$BIN/lumen-sesion"
 
