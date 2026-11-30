@@ -20,7 +20,11 @@ la aplicación predeterminada del sistema.
 
 ## Qué necesita
 
-**Para compilar:** Rust (edición 2024) y las cabeceras de GTK 4 (≥ 4.14),
+**¿No sabes qué instalar?** En [DEPENDENCIAS.md](DEPENDENCIAS.md) tienes los comandos
+listos para copiar en Void, Alpine, Arch, Fedora y Debian/Ubuntu.
+
+
+**Para compilar:** Rust 1.92 o más nuevo y las cabeceras de GTK 4 (≥ 4.14),
 gtk4-layer-shell (≥ 1.1, que incluye *session-lock*), GtkSourceView 5 y PAM.
 
 **Para funcionar:**
