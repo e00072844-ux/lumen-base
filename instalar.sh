@@ -34,10 +34,20 @@ mkdir -p "\$(dirname "\$LOG")"
 if command -v niri-session >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
     niri-session >"\$LOG" 2>&1
     systemctl --user unset-environment NIRI_CONFIG
-elif [ -z "\$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
-    exec dbus-run-session niri --session >"\$LOG" 2>&1
 else
-    exec niri --session >"\$LOG" 2>&1
+    # Sin systemd nadie arranca el sonido: se hace aquí, dentro del mismo bus de
+    # D-Bus que niri. Alpine trae pipewire-launcher (pipewire + wireplumber +
+    # pipewire-pulse); en Void, pipewire arranca los otros dos (ver DEPENDENCIAS.md).
+    ARRANQUE='if ! pgrep -u "\$(id -u)" -x pipewire >/dev/null 2>&1; then
+        if [ -x /usr/libexec/pipewire-launcher ]; then /usr/libexec/pipewire-launcher &
+        elif command -v pipewire >/dev/null 2>&1; then pipewire & fi
+    fi
+    exec niri --session'
+    if [ -z "\$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+        exec dbus-run-session sh -c "\$ARRANQUE" >"\$LOG" 2>&1
+    else
+        exec sh -c "\$ARRANQUE" >"\$LOG" 2>&1
+    fi
 fi
 FIN
 chmod 755 "$BIN/lumen-sesion"
