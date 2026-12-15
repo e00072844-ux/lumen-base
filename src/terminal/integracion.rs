@@ -13,7 +13,7 @@ const BASH: &str = r#"# Integración de la terminal nueva de Lumen con bash.
 # (B), cuándo empieza la salida de una orden (C) y con qué código termina
 # (D). Además guarda cada orden en el historial al momento (history -a).
 
-# Primero, lo de siempre. Las terminales de BIAcodigo (LUMEN_SIN_FASTFETCH)
+# Primero, lo de siempre. Las terminales de Código de Lumen (LUMEN_SIN_FASTFETCH)
 # no saludan con fastfetch: se tapa mientras se lee ~/.bashrc y luego se
 # destapa (a mano sigue funcionando).
 if [ -n "$LUMEN_SIN_FASTFETCH" ]; then
@@ -96,7 +96,7 @@ if not set -q __lumen_integrado; and test (string split . -- $version)[1] -lt 4
 end
 "#;
 
-/// Lo que BIAcodigo pone a sus terminales: sin el saludo de fastfetch.
+/// Lo que Código de Lumen pone a sus terminales: sin el saludo de fastfetch.
 pub const SIN_FASTFETCH: (&str, &str) = ("LUMEN_SIN_FASTFETCH", "1");
 
 fn carpeta() -> PathBuf {
@@ -172,7 +172,7 @@ mod pruebas {
         assert!(todo.contains("\x1b]133;D;1\x07"), "{todo:?}");
     }
 
-    /// Con LUMEN_SIN_FASTFETCH (terminales de BIAcodigo), ~/.bashrc no lanza
+    /// Con LUMEN_SIN_FASTFETCH (terminales de Código de Lumen), ~/.bashrc no lanza
     /// fastfetch; sin ella, sí; y a mano sigue funcionando.
     #[test]
     fn sin_fastfetch_en_biacodigo() {

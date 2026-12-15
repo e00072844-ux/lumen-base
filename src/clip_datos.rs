@@ -82,16 +82,6 @@ fn ahora() -> f64 {
         .unwrap_or(0.0)
 }
 
-/// Lo que se copie en los próximos `segundos` no entra al historial
-/// (lo usa Bóveda antes de copiar una contraseña).
-pub fn marcar_omitir(segundos: f64) {
-    let _ = std::fs::create_dir_all(base());
-    let tmp = marca("omitir.tmp");
-    if std::fs::write(&tmp, (ahora() + segundos).to_string()).is_ok() {
-        let _ = std::fs::rename(tmp, marca("omitir"));
-    }
-}
-
 /// `true` mientras dure el plazo que pidió quien va a copiar un secreto.
 fn omitiendo() -> bool {
     std::fs::read_to_string(marca("omitir"))

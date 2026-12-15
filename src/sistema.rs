@@ -1,6 +1,8 @@
 //! Estado del equipo: volumen, brillo, batería y red.
 //! Un hilo lo consulta cada segundo y solo avisa cuando algo cambia.
 
+use gtk::prelude::*;
+use gtk::{gio, glib};
 use std::process::{Command, Stdio};
 use std::sync::OnceLock;
 use std::sync::mpsc;
@@ -27,8 +29,14 @@ pub struct Sis {
     pub red: Red,
     pub wifi_activo: bool,
     pub bluetooth: bool,
+    /// Nombres de los aparatos Bluetooth conectados.
+    pub bt_conectados: Vec<String>,
+    /// Si el sonido sale por un aparato Bluetooth, su nombre.
+    pub salida_bt: Option<String>,
     /// power-saver | balanced | performance ("" si no hay power-profiles-daemon)
     pub perfil: String,
+    /// `Some(silenciado)` del micrófono por defecto; `None` si no hay micrófono.
+    pub micro: Option<bool>,
 }
 
 static AVISO: OnceLock<mpsc::Sender<()>> = OnceLock::new();
@@ -44,6 +52,8 @@ pub fn vigilar() -> async_channel::Receiver<Sis> {
     let (tx, rx) = async_channel::unbounded();
     let (aviso_tx, aviso_rx) = mpsc::channel();
     let _ = AVISO.set(aviso_tx);
+    // Conectar o desconectar unos audífonos se ve al momento, no a los 4 s.
+    crate::bluetooth::al_cambiar_conexion(refrescar);
     std::thread::spawn(move || {
         let mut ultimo: Option<Sis> = None;
         let mut lento = Sis::default();
@@ -57,7 +67,13 @@ pub fn vigilar() -> async_channel::Receiver<Sis> {
                 lento.red = red;
                 lento.wifi_activo = wifi_activo;
                 lento.bluetooth = leer_bluetooth();
+                lento.bt_conectados = if lento.bluetooth {
+                    crate::bluetooth::conectados()
+                } else {
+                    Vec::new()
+                };
                 lento.perfil = perfil_actual();
+                lento.micro = leer_micro();
             }
             vuelta = vuelta.wrapping_add(1);
             let (vol, mudo) = leer_volumen();
@@ -66,6 +82,9 @@ pub fn vigilar() -> async_channel::Receiver<Sis> {
                 mudo,
                 brillo: leer_brillo(),
                 bateria: leer_bateria(),
+                // La salida cambia sola un par de segundos después de conectar:
+                // se mira cada segundo, pero solo si hay algo conectado.
+                salida_bt: if lento.bt_conectados.is_empty() { None } else { leer_salida_bt() },
                 ..lento.clone()
             };
             if ultimo.as_ref() != Some(&s) {
@@ -102,7 +121,6 @@ pub fn ejecutar(prog: &str, args: &[&str]) {
     });
 }
 
-/// Lanza un programa suelto (no esperamos a que termine).
 /// Orden de shell para suspender, reiniciar o apagar (`suspend`, `reboot`,
 /// `poweroff`): con systemd, `systemctl`; sin él (Void, Alpine…), `loginctl`
 /// de elogind. Se decide al ejecutarla, así sirve en cualquier distro.
@@ -113,6 +131,7 @@ pub fn orden_energia(accion: &str) -> String {
     )
 }
 
+/// Lanza un programa suelto (no esperamos a que termine).
 pub fn lanzar(orden: &str) {
     let orden = orden.to_string();
     std::thread::spawn(move || {
@@ -140,6 +159,30 @@ fn leer_volumen() -> (u32, bool) {
         .and_then(|v| v.parse::<f64>().ok())
         .unwrap_or(0.0);
     ((vol * 100.0).round() as u32, txt.contains("MUTED"))
+}
+
+fn leer_micro() -> Option<bool> {
+    let txt = salida("wpctl", &["get-volume", "@DEFAULT_AUDIO_SOURCE@"]);
+    txt.starts_with("Volume:").then(|| txt.contains("MUTED"))
+}
+
+/// El nombre del aparato si la salida de sonido por defecto es Bluetooth.
+fn leer_salida_bt() -> Option<String> {
+    salida_bt_de(&salida("wpctl", &["inspect", "@DEFAULT_AUDIO_SINK@"]))
+}
+
+fn salida_bt_de(inspeccion: &str) -> Option<String> {
+    // Líneas como «  * node.description = "JBL TUNE510BT"».
+    let valor = |clave: &str| {
+        inspeccion.lines().find_map(|l| {
+            let (k, v) = l.trim_start_matches([' ', '*']).split_once(" = ")?;
+            (k == clave).then(|| v.trim().trim_matches('"').to_string())
+        })
+    };
+    if valor("device.api").as_deref() != Some("bluez5") {
+        return None;
+    }
+    Some(valor("node.description").filter(|n| !n.is_empty()).unwrap_or_else(|| "Bluetooth".into()))
 }
 
 pub fn volumen(pct: u32) {
@@ -173,7 +216,15 @@ pub fn volumen_mudo() {
 }
 
 pub fn micro_mudo() {
-    ejecutar("wpctl", &["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"]);
+    // Se espera a wpctl y se relee: el panel enseña el estado nuevo al momento.
+    std::thread::spawn(|| {
+        let _ = Command::new("wpctl")
+            .args(["set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        refrescar();
+    });
 }
 
 pub fn icono_volumen(s: &Sis) -> &'static str {
@@ -241,6 +292,67 @@ fn leer_bateria() -> Option<(u32, bool)> {
         }
     }
     None
+}
+
+/// Batería que admite límite de carga según UPower:
+/// (ruta D-Bus, límite activado, % donde para de cargar).
+pub fn limite_carga() -> Option<(String, bool, u32)> {
+    let bus = gio::bus_get_sync(gio::BusType::System, gio::Cancellable::NONE).ok()?;
+    let llamar = |ruta: &str, interfaz: &str, metodo: &str, args: glib::Variant| {
+        bus.call_sync(
+            Some("org.freedesktop.UPower"),
+            ruta,
+            interfaz,
+            metodo,
+            Some(&args),
+            None,
+            gio::DBusCallFlags::NONE,
+            2000,
+            gio::Cancellable::NONE,
+        )
+        .ok()
+    };
+    let lista = llamar("/org/freedesktop/UPower", "org.freedesktop.UPower", "EnumerateDevices", ().to_variant())?;
+    let rutas = lista.child_value(0);
+    let prop = |ruta: &str, nombre: &str| {
+        llamar(
+            ruta,
+            "org.freedesktop.DBus.Properties",
+            "Get",
+            ("org.freedesktop.UPower.Device", nombre).to_variant(),
+        )
+        .and_then(|v| v.child_value(0).as_variant())
+    };
+    (0..rutas.n_children()).find_map(|i| {
+        let ruta = rutas.child_value(i).str()?.to_string();
+        if prop(&ruta, "ChargeThresholdSupported")?.get::<bool>() != Some(true) {
+            return None;
+        }
+        let activo = prop(&ruta, "ChargeThresholdEnabled").and_then(|v| v.get::<bool>()).unwrap_or(false);
+        let fin = prop(&ruta, "ChargeEndThreshold").and_then(|v| v.get::<u32>()).filter(|f| *f > 0 && *f <= 100);
+        Some((ruta, activo, fin.unwrap_or(80)))
+    })
+}
+
+/// Enciende o apaga el límite de carga (polkit lo deja a la sesión activa sin
+/// contraseña). `luego` recibe el error, si lo hubo.
+pub fn poner_limite_carga(ruta: &str, activar: bool, luego: impl FnOnce(Result<(), String>) + 'static) {
+    let Ok(bus) = gio::bus_get_sync(gio::BusType::System, gio::Cancellable::NONE) else {
+        luego(Err("No se pudo hablar con UPower.".into()));
+        return;
+    };
+    bus.call(
+        Some("org.freedesktop.UPower"),
+        ruta,
+        "org.freedesktop.UPower.Device",
+        "EnableChargeThreshold",
+        Some(&(activar,).to_variant()),
+        None,
+        gio::DBusCallFlags::ALLOW_INTERACTIVE_AUTHORIZATION,
+        -1,
+        gio::Cancellable::NONE,
+        move |r| luego(r.map(|_| ()).map_err(|e| e.message().to_string())),
+    );
 }
 
 pub fn icono_bateria(pct: u32, enchufada: bool) -> String {
@@ -348,6 +460,29 @@ pub fn poner_modo_avion(activar: bool) {
         wifi(true);
     }
     refrescar();
+}
+
+// ── Radios que tiene el equipo ─────────────────────────────────────────────
+
+/// ¿Tiene el equipo Wi-Fi? Cuenta aunque esté apagado o bloqueado.
+pub fn hay_wifi() -> bool {
+    hay_algo_en("/sys/class/ieee80211") || hay_rfkill("wlan")
+}
+
+/// ¿Tiene el equipo Bluetooth? Cuenta aunque esté apagado o bloqueado.
+pub fn hay_bluetooth() -> bool {
+    hay_algo_en("/sys/class/bluetooth") || hay_rfkill("bluetooth")
+}
+
+fn hay_algo_en(dir: &str) -> bool {
+    std::fs::read_dir(dir).is_ok_and(|mut d| d.next().is_some())
+}
+
+fn hay_rfkill(tipo: &str) -> bool {
+    std::fs::read_dir("/sys/class/rfkill").is_ok_and(|dir| {
+        dir.flatten()
+            .any(|e| leer(&format!("{}/type", e.path().display())).as_deref() == Some(tipo))
+    })
 }
 
 // ── Bluetooth ──────────────────────────────────────────────────────────────
@@ -670,4 +805,19 @@ pub fn equipo() -> Vec<(&'static str, String)> {
         ("Memoria", memoria),
         ("Compositor", salida("niri", &["--version"]).trim().to_string()),
     ]
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::salida_bt_de;
+
+    #[test]
+    fn salida_bt_desde_wpctl() {
+        let bt = "id 75, type PipeWire:Interface:Node\n    api.bluez5.address = \"00:11:22:33:44:55\"\n    device.api = \"bluez5\"\n  * node.description = \"JBL TUNE510BT\"\n";
+        assert_eq!(salida_bt_de(bt).as_deref(), Some("JBL TUNE510BT"));
+        let altavoz = "id 59\n    device.api = \"alsa\"\n  * node.description = \"Ryzen HD Audio Controller Estéreo analógico\"\n";
+        assert_eq!(salida_bt_de(altavoz), None);
+        assert_eq!(salida_bt_de(""), None);
+        assert_eq!(salida_bt_de("    device.api = \"bluez5\"\n").as_deref(), Some("Bluetooth"));
+    }
 }

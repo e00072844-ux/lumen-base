@@ -286,7 +286,8 @@ fn tam(bytes: u64) -> String {
 }
 
 fn velocidad(b: f64) -> String {
-    format!("{}/s", tam(b.max(0.0) as u64))
+    // «0 B/s» como en Pulso, no «0 bytes/s».
+    format!("{}/s", tam(b.max(0.0) as u64).replace(" bytes", " B").replace(" byte", " B"))
 }
 
 fn grados(t: Option<f64>) -> String {
@@ -465,8 +466,6 @@ impl Globo {
         elegir.set_valign(gtk::Align::Center);
         elegir.set_tooltip_text(Some("Elegir qué se ve"));
         cabeza.append(&titulo);
-        // Lumen base no trae Pulso (monitor del sistema): el botón no se enseña.
-        pulso.set_visible(false);
         cabeza.append(&pulso);
         cabeza.append(&elegir);
         raiz.append(&cabeza);
@@ -623,7 +622,17 @@ impl Pieza {
 
     fn poner(&self, m: &Muestra) {
         let (valor, detalle, nivel): (String, String, Option<f64>) = match self.clave {
-            "cpu" => (format!("{:.0} %", m.cpu), format!("{:.2} GHz · {}", m.ghz, grados(m.t_cpu)), None),
+            "cpu" => {
+                // Sin «0.00 GHz · —» cuando el equipo no lo informa (una VM).
+                let mut partes = Vec::new();
+                if m.ghz > 0.0 {
+                    partes.push(format!("{:.2} GHz", m.ghz));
+                }
+                if m.t_cpu.is_some() {
+                    partes.push(grados(m.t_cpu));
+                }
+                (format!("{:.0} %", m.cpu), partes.join(" · "), None)
+            }
             "ram" => (
                 format!("{:.0} %", m.ram_pct()),
                 format!("{} de {}", tam(m.ram), tam(m.ram_total)),

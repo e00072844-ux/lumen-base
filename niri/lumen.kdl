@@ -1,5 +1,5 @@
 // Configuración de niri para LUMEN.
-// Probar sin tocar tu sesión:  niri -c niri/lumen.kdl
+// Probar sin tocar tu sesión (desde la carpeta de Lumen):  niri -c niri/lumen.kdl
 
 spawn-at-startup "lumen" "vigilar"
 // Los diálogos de contraseña (polkit) los pone la propia interfaz. El apagado
@@ -16,7 +16,6 @@ environment {
     QT_QPA_PLATFORMTHEME "gtk3"
     XDG_CURRENT_DESKTOP "niri"
 }
-
 
 window-rule {
     match app-id="^dev\\.lumen\\.Ajustes$"
@@ -83,6 +82,7 @@ binds {
     // ── Programas ──
     Mod+Return hotkey-overlay-title="Terminal" { spawn "lumen" "terminal"; }
     Mod+B      { spawn "firefox"; }
+    Mod+P      hotkey-overlay-title="Monitor del sistema" { spawn "lumen" "pulso"; }
     Mod+E      hotkey-overlay-title="Archivos" { spawn "lumen" "archivos"; }
 
     // ── Ventanas ──

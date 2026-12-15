@@ -155,7 +155,7 @@ fn nombre_de(f: &gio::File) -> String {
     if en_papelera(f) && f.parent().is_none() {
         return "Papelera".into();
     }
-    // La raíz de un sitio remoto (sftp://equipo/…) lleva el nombre de su
+    // La raíz de un sitio remoto (sftp://servidor/…) lleva el nombre de su
     // equipo: «Equipo» haría creer que es este.
     if f.parent().is_none() && !f.is_native() {
         let uri = f.uri();
@@ -579,10 +579,11 @@ impl Ventana {
         progreso_texto.set_halign(gtk::Align::Start);
         progreso_texto.set_ellipsize(pango::EllipsizeMode::Middle);
         progreso_texto.set_hexpand(true);
-        progreso_texto.set_width_chars(16);
+        // Anchos mínimos pequeños: Archivos tiene que caber en media pantalla.
+        progreso_texto.set_width_chars(8);
         let progreso_barra = gtk::ProgressBar::new();
         progreso_barra.set_valign(gtk::Align::Center);
-        progreso_barra.set_size_request(150, -1);
+        progreso_barra.set_size_request(100, -1);
         let b_cancelar = gtk::Button::with_label("Cancelar");
         b_cancelar.add_css_class("ajustes-boton");
         let fila = gtk::Box::new(gtk::Orientation::Horizontal, 12);
@@ -784,7 +785,7 @@ impl Ventana {
                 nombre.set_halign(gtk::Align::Start);
                 nombre.set_hexpand(true);
                 nombre.set_ellipsize(pango::EllipsizeMode::Middle);
-                nombre.set_width_chars(14);
+                nombre.set_width_chars(8);
                 nombre.set_xalign(0.0);
                 let tam = gtk::Label::new(None);
                 tam.add_css_class("tenue");
@@ -2178,13 +2179,7 @@ impl Ventana {
             let r = ruta.to_string_lossy().into_owned();
             let c = carpeta.to_string_lossy().into_owned();
             match boton {
-                TEXTO => {
-                    // Con el editor de texto predeterminado (Lumen base no trae el suyo).
-                    let f = gio::File::for_path(&r);
-                    if let Some(app) = gio::AppInfo::default_for_type("text/plain", false) {
-                        let _ = app.launch(&[f], None::<&gio::AppLaunchContext>);
-                    }
-                }
+                TEXTO => crate::abrir_modo(&["texto", &r]),
                 TERMINAL => {
                     // La terminal se cierra cuando acaba el programa: se espera a
                     // Intro para poder leer lo que escribió.
@@ -2540,9 +2535,18 @@ impl Ventana {
                     });
                     if let Some(ruta) = f2.path() {
                         let ruta = ruta.to_string_lossy().into_owned();
+                        let r2 = ruta.clone();
                         m.opcion("Abrir en la terminal", "", move || crate::abrir_modo(&["terminal", "-d", &ruta]));
+                        m.opcion("Abrir en Código de Lumen", "", move || crate::abrir_modo(&["biacodigo", &r2]));
                     }
                 } else if let Some(tipo) = info.content_type() {
+                    // Código y texto: también en Código de Lumen (con su proyecto, si lo tiene).
+                    if gio::content_type_is_a(&tipo, "text/plain")
+                        && let Some(ruta) = archivo.path()
+                    {
+                        let ruta = ruta.to_string_lossy().into_owned();
+                        m.opcion("Abrir en Código de Lumen", "", move || crate::abrir_modo(&["biacodigo", &ruta]));
+                    }
                     // Otras aplicaciones que saben abrir este tipo de archivo.
                     let predeterminada = gio::AppInfo::default_for_type(&tipo, false);
                     let otras: Vec<gio::AppInfo> = gio::AppInfo::all_for_type(&tipo)
@@ -2631,7 +2635,9 @@ impl Ventana {
             opcion!("Añadir a los marcadores", "Ctrl+D", v => v.marcador(&aqui, true));
             if let Some(ruta) = actual.path() {
                 let ruta = ruta.to_string_lossy().into_owned();
+                let r2 = ruta.clone();
                 m.opcion("Abrir la terminal aquí", "", move || crate::abrir_modo(&["terminal", "-d", &ruta]));
+                m.opcion("Abrir la carpeta en Código de Lumen", "", move || crate::abrir_modo(&["biacodigo", &r2]));
             }
             opcion!("Propiedades de la carpeta", "", v => v.propiedades());
         }
@@ -2886,7 +2892,7 @@ fn marcar_corte(caja: &gtk::Widget, info: &gio::FileInfo) {
 }
 
 /// Lo que se ofrece al copiar o arrastrar archivos. Con archivos de este
-/// disco, la lista de GTK tal cual. Si alguno no lo es (la ASUS por SFTP,
+/// disco, la lista de GTK tal cual. Si alguno no lo es (otro equipo por SFTP,
 /// un móvil…), solo `text/uri-list`: GTK ofrecería además el portal de
 /// transferencia, que solo admite archivos locales; al fallar, la otra
 /// ventana recibía «nada en el portapapeles» y soltar no hacía nada

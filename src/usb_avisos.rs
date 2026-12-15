@@ -181,12 +181,13 @@ impl Vigia {
             let Some(yo) = yo.upgrade() else { return };
             match boton {
                 "expulsar" => yo.expulsar(&k),
+                "disco" => crate::abrir_modo(&["disco"]),
                 _ => yo.abrir(&k),
             }
         });
         if vols.is_empty() {
             let cuerpo = format!("{} · {} · sin formato reconocible", nombre(&d), tam_txt(d.tam));
-            let id = self.aviso(titulo, &cuerpo, &[], false, false, Some(al_pulsar));
+            let id = self.aviso(titulo, &cuerpo, &[("disco", "Abrir en Disco")], false, false, Some(al_pulsar));
             self.abiertos.borrow_mut().insert(k2, id);
             return;
         }
@@ -204,7 +205,7 @@ impl Vigia {
     }
 
     /// Lo abre en Archivos; si no está montado, lo monta antes. Lo cifrado
-    /// sin abrir no se abre (Lumen base no trae Disco, que pedía la clave).
+    /// sin abrir va a Disco, que pide la clave.
     fn abrir(self: &Rc<Self>, k: &str) {
         let Some(d) = self.disco(k) else { return };
         let vols = volumenes(&d);
@@ -213,6 +214,7 @@ impl Vigia {
             return;
         }
         let Some(v) = vols.iter().map(|v| v.activo()).find(|v| !v.cifrado && v.uso_id == "filesystem") else {
+            crate::abrir_modo(&["disco"]);
             return;
         };
         let (ruta, etiqueta) = (v.ruta.clone(), if v.etiqueta.is_empty() { v.nombre_corto().to_string() } else { v.etiqueta.clone() });

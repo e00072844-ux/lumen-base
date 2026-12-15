@@ -8,7 +8,7 @@
 
 use crate::ajustes_ui::{boton, dato, desplegable, fila, grupo, nota, pagina as nueva_pagina, ventana};
 use crate::barra::clase;
-use crate::formulario::Dialogo;
+use crate::disco::Dialogo;
 use crate::sistema::{self, en_hilo};
 use gtk::glib;
 use gtk::prelude::*;

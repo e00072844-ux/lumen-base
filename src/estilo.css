@@ -601,6 +601,12 @@ button.tecla-flecha {
   padding: 2px 12px 2px 4px;
 }
 
+/* Símbolo de Bluetooth al final de la barra de volumen cuando el sonido sale por ahí. */
+.deslizador .salida-bt {
+  margin-left: 2px;
+  opacity: 0.85;
+}
+
 scale {
   padding: 8px 4px;
   min-height: 0;
@@ -939,6 +945,26 @@ button.dock-app.varias .dock-marca {
 button.dock-app.enfocada .dock-marca {
   min-width: 20px;
   background: @acento;
+}
+
+/* Ventanas que vienen de otro equipo (lumen laboratorio): etiqueta y marca ámbar. */
+.dock-remota-etiqueta {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #1d1d21;
+  background: #f5a524;
+  border-radius: 999px;
+  padding: 0 4px;
+  margin-bottom: -2px;
+}
+
+button.dock-app.remota .dock-marca {
+  background: alpha(#f5a524, 0.7);
+}
+
+button.dock-app.remota.enfocada .dock-marca {
+  background: #f5a524;
 }
 
 button.dock-app:not(.abierta) .dock-marca,
@@ -1452,6 +1478,37 @@ button.sitio:drop(active),
   border-radius: 10px;
 }
 
+/* ── Visor ───────────────────────────────────────────────────────────── */
+
+.visor-titulo {
+  font-weight: 600;
+}
+
+button.visor-zoom {
+  min-width: 58px;
+  padding: 4px 8px;
+  font-size: 13px;
+  font-feature-settings: "tnum";
+}
+
+entry.visor-pagina {
+  background: @relleno;
+  border-radius: 9px;
+  padding: 3px 8px;
+  min-height: 0;
+  color: @texto;
+  caret-color: @acento;
+  font-feature-settings: "tnum";
+}
+
+entry.visor-pagina:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.65);
+}
+
+window.visor.completa {
+  background: #000000;
+}
+
 /* ── Portapapeles ────────────────────────────────────────────────────── */
 
 .clip entry {
@@ -1615,6 +1672,187 @@ button.ajustes-boton:disabled {
   opacity: 0.4;
 }
 
+/* ── Escudo (cortafuegos); comparte la ventana y las tarjetas de Pulso ── */
+
+.etiqueta {
+  background: @relleno;
+  border-radius: 999px;
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: alpha(@texto, 0.8);
+}
+
+.etiqueta.buena {
+  background: alpha(@acento_fondo, 0.35);
+  color: @texto;
+}
+
+.etiqueta.aviso {
+  background: alpha(@peligro, 0.22);
+  color: @peligro;
+}
+
+.aviso-texto,
+.pulso-cifra.peligro {
+  color: @peligro;
+}
+
+/* ── Discos (comparte la ventana y las tarjetas de Pulso) ────────────── */
+
+.disco-lista row {
+  background: alpha(@tinta, 0.055);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 6px;
+  outline: none;
+  transition: background 120ms ease;
+}
+
+.disco-lista row:hover {
+  background: alpha(@tinta, 0.09);
+}
+
+.disco-lista row:selected {
+  background: alpha(@acento_fondo, 0.38);
+}
+
+/* Texto sobre los dibujos (barra de particiones, mapa de espacio). */
+.rotulo {
+  font-size: 12px;
+  font-weight: 500;
+  color: alpha(@texto, 0.92);
+}
+
+button.disco-parte,
+button.analizador-fila {
+  padding: 6px 10px;
+  border-radius: 10px;
+}
+
+button.disco-parte.elegida {
+  background: alpha(@acento_fondo, 0.38);
+}
+
+.pulso progressbar trough,
+.pulso progressbar progress {
+  min-height: 5px;
+}
+
+.dialogo separator {
+  background: @borde;
+  min-height: 1px;
+}
+
+/* Los dibujos toman el color de acento del color de texto de su área. */
+.dibujo-acento {
+  color: @acento;
+}
+
+.pulso button.pastilla.activa {
+  background: alpha(@acento_fondo, 0.4);
+  color: @texto;
+}
+
+/* ── Máquinas virtuales: desplegables y contadores ───────────────────── */
+
+.pulso dropdown > button,
+.dialogo dropdown > button,
+.ajustes dropdown > button {
+  background: @relleno;
+  color: @texto;
+  border-radius: 10px;
+  padding: 5px 10px;
+  min-height: 24px;
+  outline: none;
+}
+
+.pulso dropdown > button:hover,
+.dialogo dropdown > button:hover,
+.ajustes dropdown > button:hover {
+  background: @relleno_fuerte;
+}
+
+dropdown popover > contents {
+  background: @superficie_solida;
+  color: @texto;
+  border: 1px solid @borde;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+dropdown popover listview > row {
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+
+dropdown popover listview > row:hover {
+  background: @relleno;
+}
+
+dropdown popover listview > row:selected {
+  background: alpha(@acento_fondo, 0.45);
+}
+
+.pulso spinbutton,
+.dialogo spinbutton {
+  background: @relleno;
+  color: @texto;
+  border: none;
+  border-radius: 10px;
+  min-height: 30px;
+  caret-color: @acento;
+}
+
+.pulso spinbutton > text,
+.dialogo spinbutton > text {
+  background: transparent;
+  color: @texto;
+  padding: 0 10px;
+  min-width: 44px;
+}
+
+.pulso spinbutton > button,
+.dialogo spinbutton > button {
+  background: transparent;
+  color: alpha(@texto, 0.75);
+  border: none;
+  box-shadow: none;
+  min-width: 26px;
+  min-height: 0;
+  padding: 0 2px;
+  border-radius: 8px;
+}
+
+.pulso spinbutton > button:hover,
+.dialogo spinbutton > button:hover {
+  background: @relleno_fuerte;
+  color: @texto;
+}
+
+.pulso spinbutton:focus-within,
+.dialogo spinbutton:focus-within {
+  box-shadow: inset 0 0 0 2px alpha(@acento, 0.65);
+}
+
+.pulso spinbutton:disabled,
+.pulso dropdown:disabled,
+.pulso entry:disabled {
+  opacity: 0.45;
+}
+.pulso flowboxchild {
+  padding: 0;
+  outline: none;
+}
+
+/* Filas de botones que bajan de línea si no caben (Discos, Anotar…). */
+.fila-que-baja > flowboxchild,
+.fila-que-baja > flowboxchild:hover {
+  padding: 0;
+  background: none;
+  outline: none;
+}
+
 /* ── Ajustes: piezas nuevas ───────────────────────────────────────────── */
 
 .ajustes-nota {
@@ -1685,18 +1923,6 @@ scrolledwindow.lateral {
   background: #17171a;
 }
 
-/* Notas de Bóveda y cajas de texto en ventanas tipo Pulso */
-.pulso textview.pulso-notas,
-.pulso textview.pulso-notas > text {
-  background: @relleno;
-  color: @texto;
-  border-radius: 10px;
-}
-
-.pulso textview.pulso-notas {
-  padding: 8px;
-}
-
 .pulso entry,
 .pulso passwordentry,
 .pulso searchentry {
@@ -1718,34 +1944,21 @@ scrolledwindow.lateral {
   border-radius: 999px;
   background: @acento_fondo;
 }
-
-.opciones button.alerta {
-  color: @peligro;
-}
-
-.opciones button.alerta:checked {
-  color: @texto;
-  box-shadow: inset 0 -2px 0 @peligro;
-}
-
 .pulso-cifra.buena {
   color: @bueno;
 }
-
-.pulso-tarjeta.alerta {
-  box-shadow: inset 0 0 0 1px alpha(@acento, 0.6);
-  background: alpha(@acento_fondo, 0.12);
-}
-
 .pulso-tarjeta.elegida {
   box-shadow: inset 0 0 0 2px @acento;
 }
+.aviso-boton {
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: alpha(@tinta, 0.08);
+  font-weight: 600;
+}
 
-.nexo-codigo {
-  font-family: monospace;
-  font-size: 34px;
-  letter-spacing: 6px;
-  color: @acento;
+.aviso-boton:hover {
+  background: alpha(@tinta, 0.16);
 }
 
 /* ── Grabación de pantalla ── */
@@ -1883,6 +2096,55 @@ label.emoji {
 
 .barra .recursos > button:checked {
   background: @relleno_fuerte;
+}
+
+/* ── Música (botón de la barra y su globo) ─────────────────────────── */
+
+.barra .musica > button {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  color: @texto;
+  padding: 6px 9px;
+  border-radius: 999px;
+}
+
+.barra .musica > button:hover {
+  background: @relleno;
+}
+
+.barra .musica > button:checked {
+  background: @relleno_fuerte;
+}
+
+.musica-globo {
+  min-width: 300px;
+}
+
+.musica-tarjeta {
+  background: @relleno;
+  border-radius: 16px;
+  padding: 12px 14px 10px 14px;
+}
+
+.musica-app {
+  font-size: 12px;
+}
+
+.musica-caratula {
+  border-radius: 12px;
+  background: alpha(@acento_fondo, 0.4);
+}
+
+.musica-tiempo {
+  font-size: 11px;
+  font-feature-settings: "tnum";
+}
+
+button.musica-pausa {
+  background: @relleno_fuerte;
+  min-width: 34px;
+  min-height: 34px;
 }
 
 .recursos-pieza {
@@ -2336,81 +2598,9 @@ button.terminal-paleta-boton.destacado {
   border-left: 1px solid alpha(@tinta, 0.08);
   padding: 8px 10px 10px 10px;
 }
-
-.terminal-bia-titulo {
-  font-weight: 800;
-  font-size: 14px;
-  letter-spacing: 2px;
-  color: @acento;
-}
-
-.terminal-bia-local {
-  font-size: 11px;
-  color: #3fc57f;
-  background: alpha(#3fc57f, 0.12);
-  border-radius: 6px;
-  padding: 1px 6px;
-}
-
-.terminal-bia-ayuda {
-  font-size: 12px;
-  color: alpha(@texto, 0.5);
-}
-
-.terminal-bia-tu {
-  background: alpha(@acento, 0.16);
-  border-radius: 10px;
-  padding: 6px 10px;
-  color: @texto;
-  margin-left: 30px;
-}
-
-.terminal-bia-respuesta {
-  color: alpha(@texto, 0.92);
-  font-size: 13px;
-}
-
 .terminal-bia-error {
   color: #e0434b;
 }
-
-.terminal-bia-estado {
-  font-size: 12px;
-  color: #4a94f0;
-}
-
-.terminal-bia-tarjeta {
-  background: #0f0f12;
-  border: 1px solid alpha(@tinta, 0.10);
-  border-radius: 10px;
-  padding: 8px 10px;
-}
-
-.terminal-bia-codigo {
-  font-family: "Adwaita Mono", monospace;
-  font-size: 10.5pt;
-  color: @texto;
-}
-
-.terminal-bia-aviso {
-  font-size: 12px;
-  color: #e9b824;
-}
-
-button.terminal-bia-boton {
-  background: @relleno;
-  border-radius: 8px;
-  padding: 3px 10px;
-  min-height: 0;
-  font-size: 12px;
-  color: @texto;
-}
-
-button.terminal-bia-boton.destacado {
-  background: alpha(@acento, 0.85);
-  color: white;
-}
-
 .terminal-bia entry {
   background: @relleno;
   border-radius: 10px;
@@ -2418,6 +2608,351 @@ button.terminal-bia-boton.destacado {
   min-height: 0;
   color: @texto;
   caret-color: @acento;
+}
+
+/* ── Código de Lumen ─────────────────────────────────────────────────────────── */
+
+.biacodigo-lateral {
+  padding: 4px 4px 6px 6px;
+}
+
+.biacodigo-arbol-cabeza {
+  padding: 2px 2px 4px 6px;
+}
+
+.biacodigo-arbol-titulo {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: alpha(@texto, 0.6);
+}
+
+.biacodigo-arbol row {
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+
+.biacodigo-ignorado {
+  opacity: 0.45;
+}
+
+.biacodigo-proyecto {
+  font-weight: 600;
+}
+
+.biacodigo-inicio-titulo {
+  font-size: 30px;
+  font-weight: 800;
+  color: @acento;
+}
+
+.biacodigo-inicio-rotulo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: alpha(@texto, 0.55);
+}
+
+button.biacodigo-reciente {
+  background: transparent;
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+button.biacodigo-reciente:hover {
+  background: alpha(@tinta, 0.07);
+}
+
+.biacodigo-tecla {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 12px;
+  color: @acento;
+}
+
+button.biacodigo-opcion {
+  min-width: 26px;
+  min-height: 0;
+  padding: 2px 6px;
+  border-radius: 7px;
+  font-family: "Adwaita Mono", monospace;
+  font-size: 12px;
+  color: alpha(@texto, 0.6);
+}
+
+button.biacodigo-opcion:checked {
+  background: alpha(@acento, 0.28);
+  color: @texto;
+}
+
+.biacodigo-buscar {
+  padding: 2px 0;
+}
+
+.biacodigo-resultados row {
+  padding: 2px 4px;
+}
+
+.biacodigo-resultado-archivo {
+  font-weight: 600;
+}
+
+.biacodigo-resultado {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 12px;
+  color: alpha(@texto, 0.8);
+}
+
+.biacodigo-contador {
+  font-size: 11px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: alpha(@tinta, 0.10);
+  color: alpha(@texto, 0.75);
+}
+
+.biacodigo-segunda {
+  border-left: 1px solid alpha(@tinta, 0.10);
+}
+
+.biacodigo-segunda-cabeza {
+  padding: 2px 4px;
+  background: alpha(@tinta, 0.04);
+}
+
+/* Panel de abajo de Código de Lumen. El separador de encima tiene una zona de
+   agarre más ancha que la raya: las fichas van algo más abajo para que el
+   borde de arriba no quede dentro de ella. */
+.biacodigo-abajo {
+  border-top: 1px solid alpha(@tinta, 0.10);
+}
+
+.biacodigo-abajo-cabeza {
+  padding: 8px 6px 2px 6px;
+}
+
+button.biacodigo-abajo-ficha {
+  padding: 2px 10px;
+  min-height: 0;
+}
+
+button.biacodigo-con-errores {
+  color: #ff6b63;
+}
+
+button.biacodigo-con-avisos {
+  color: #e5c07b;
+}
+
+.biacodigo-error {
+  color: #ff6b63;
+}
+
+.biacodigo-aviso {
+  color: #e5c07b;
+}
+
+.biacodigo-problemas-caja {
+  padding: 4px 8px;
+}
+
+/* Git en Código de Lumen (fase 4): letras y colores del árbol y de «Cambios»,
+   el pie (rama, autoría), el globo del margen y la vista de diferencias. */
+.biacodigo-git-letra {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 0 2px;
+}
+
+.biacodigo-git-cambiado {
+  color: #e5c07b;
+}
+
+.biacodigo-git-nuevo {
+  color: #57d38c;
+}
+
+.biacodigo-git-borrado {
+  color: #ff6b63;
+}
+
+.biacodigo-git-renombrado {
+  color: #62a0ea;
+}
+
+.biacodigo-git-carpeta {
+  color: alpha(#e5c07b, 0.85);
+}
+
+.biacodigo-tachado {
+  text-decoration: line-through;
+}
+
+button.biacodigo-con-cambios {
+  color: @acento;
+}
+
+.biacodigo-mensaje {
+  border-radius: 8px;
+  background: alpha(@tinta, 0.06);
+  border: 1px solid alpha(@tinta, 0.10);
+}
+
+.biacodigo-mensaje text {
+  background: transparent;
+}
+
+.biacodigo-cambios row {
+  padding: 1px 4px;
+  border-radius: 6px;
+}
+
+.biacodigo-cambios row.biacodigo-cambios-titulo {
+  margin-top: 8px;
+}
+
+/* Los botones de cada fila se ven al pasar el ratón (o con la fila enfocada). */
+.biacodigo-cambios row button.biacodigo-cambios-boton {
+  opacity: 0;
+}
+
+.biacodigo-cambios row:hover button.biacodigo-cambios-boton,
+.biacodigo-cambios row:focus-within button.biacodigo-cambios-boton {
+  opacity: 1;
+}
+
+.biacodigo-autoria {
+  color: alpha(@texto, 0.55);
+  font-size: 12px;
+}
+
+button.biacodigo-rama {
+  padding: 0 8px;
+  min-height: 0;
+  font-size: 12px;
+}
+
+.biacodigo-globo-cambio {
+  padding: 8px;
+}
+
+.biacodigo-antes {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: rgba(237, 51, 59, 0.14);
+  color: @texto;
+}
+
+.biacodigo-diff-cabeza {
+  padding: 6px 10px;
+  border-bottom: 1px solid alpha(@tinta, 0.08);
+}
+
+.biacodigo-diff-titulo {
+  font-weight: 600;
+}
+
+.biacodigo-diff-cuerpo {
+  padding: 10px 14px 60px 14px;
+}
+
+.biacodigo-trozo {
+  border: 1px solid alpha(@tinta, 0.10);
+  border-radius: 8px;
+}
+
+.biacodigo-trozo-cabeza {
+  padding: 4px 8px;
+  background: alpha(@tinta, 0.05);
+  border-radius: 8px 8px 0 0;
+}
+
+textview.biacodigo-trozo-texto,
+textview.biacodigo-trozo-texto text {
+  background: transparent;
+  font-family: monospace;
+  font-size: 12.5px;
+}
+
+/* Ayuda del lenguaje (fase 5): letras del autocompletado y globos de hover. */
+.biacodigo-comp-letra {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  min-width: 14px;
+}
+
+.biacodigo-comp-funcion {
+  color: #c678dd;
+}
+
+.biacodigo-comp-tipo {
+  color: #e5c07b;
+}
+
+.biacodigo-comp-variable,
+.biacodigo-comp-campo {
+  color: #62a0ea;
+}
+
+.biacodigo-comp-modulo {
+  color: #57d38c;
+}
+
+.biacodigo-comp-palabra {
+  color: alpha(@texto, 0.5);
+}
+
+.biacodigo-hover,
+.biacodigo-hover-error {
+  padding: 4px 6px;
+}
+
+.biacodigo-hover-error {
+  color: #ff8a80;
+}
+
+/* El menú de autocompletado de GtkSourceView rellena sus filas en un tick
+   del reloj de fotogramas. Si los datos llegan (del servidor del lenguaje)
+   antes de que el menú esté en pantalla, intentaba mostrarse con 0 de ancho,
+   Wayland no lo mapeaba, el tick no llegaba nunca y el menú no salía. Con un
+   tamaño mínimo siempre se mapea y se rellena en el fotograma siguiente. */
+GtkSourceAssistant.completion list {
+  min-width: 280px;
+  min-height: 22px;
+}
+
+GtkSourceAssistant.completion list row cell label {
+  font-family: monospace;
+}
+
+/* BIA en el editor (fase 7). */
+.biacodigo-bia {
+  padding: 6px 8px 8px 8px;
+  border-left: 1px solid alpha(@tinta, 0.10);
+}
+/* ── Código de Lumen: proyecto nuevo ─────────────────────────────────────── */
+
+.biacodigo-nuevo-lenguajes button.ajustes-boton {
+  min-width: 64px;
+}
+
+.biacodigo-nuevo-lenguajes button.ajustes-boton:checked {
+  background: @acento_fondo;
+  color: white;
+}
+
+checkbutton.biacodigo-nuevo-tipo {
+  padding: 3px 0;
+}
+
+.biacodigo-nuevo-archivos {
+  font-family: "Adwaita Mono", monospace;
+  font-size: 12px;
+  color: alpha(@texto, 0.75);
+  margin-top: 4px;
 }
 
 /* ── Ayuda de atajos (Ctrl+?) ──────────────────────────────────────────── */
@@ -2462,49 +2997,4 @@ window.atajos .atajos-teclas {
 
 .biacodigo-bia-medidor.lleno {
   color: @peligro;
-}
-
-
-/* ── Piezas compartidas (venían con Escudo, Discos y BIA) ─────────────── */
-
-.etiqueta {
-  background: @relleno;
-  border-radius: 999px;
-  padding: 3px 11px;
-  font-size: 12px;
-  font-weight: 600;
-  color: alpha(@texto, 0.8);
-}
-
-.etiqueta.buena {
-  background: alpha(@acento_fondo, 0.35);
-  color: @texto;
-}
-
-.etiqueta.aviso {
-  background: alpha(@peligro, 0.22);
-  color: @peligro;
-}
-
-.aviso-texto,
-.pulso-cifra.peligro {
-  color: @peligro;
-}
-
-/* Texto sobre los dibujos (barra de particiones, mapa de espacio). */
-.rotulo {
-  font-size: 12px;
-  font-weight: 500;
-  color: alpha(@texto, 0.92);
-}
-
-.aviso-boton {
-  padding: 4px 10px;
-  border-radius: 10px;
-  background: alpha(@tinta, 0.08);
-  font-weight: 600;
-}
-
-.aviso-boton:hover {
-  background: alpha(@tinta, 0.16);
 }

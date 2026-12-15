@@ -292,8 +292,8 @@ pub fn leer_lugar(enlace: &str) -> Option<(std::path::PathBuf, i32, i32)> {
 }
 
 thread_local! {
-    /// Quién abre los `lugar:` en este proceso (BIAcodigo los abre en su
-    /// ventana; en la terminal, nadie: se lanza BIAcodigo).
+    /// Quién abre los `lugar:` en este proceso (Código de Lumen los abre en su
+    /// ventana; en la terminal, nadie: se lanza Código de Lumen).
     static ABRIR_LUGAR: RefCell<Option<Rc<dyn Fn(&std::path::Path, i32, i32)>>> = RefCell::new(None);
 }
 
@@ -1721,12 +1721,7 @@ pub fn abrir_enlace(enlace: &str) {
     if let Some((ruta, l, c)) = leer_lugar(enlace) {
         match ABRIR_LUGAR.with(|a| a.borrow().clone()) {
             Some(f) => f(&ruta, l, c),
-            None => {
-                let _ = (l, c);
-                let ctx = gdk::Display::default().map(|d| d.app_launch_context());
-                let uri = gio::File::for_path(&ruta).uri();
-                let _ = gio::AppInfo::launch_default_for_uri(&uri, ctx.as_ref());
-            }
+            None => crate::abrir_modo(&["biacodigo", &format!("{}:{l}:{c}", ruta.display())]),
         }
         return;
     }
@@ -1752,8 +1747,8 @@ mod pruebas {
         assert_eq!(buscar_enlace(&l, 30), None);
         let l = letras("(ver https://es.wikipedia.org/wiki/Faro_(edificio))");
         assert_eq!(buscar_enlace(&l, 8).as_deref(), Some("https://es.wikipedia.org/wiki/Faro_(edificio)"));
-        let l = letras("file:///home/edip/a.txt.");
-        assert_eq!(buscar_enlace(&l, 0).as_deref(), Some("file:///home/edip/a.txt"));
+        let l = letras("file:///home/ana/a.txt.");
+        assert_eq!(buscar_enlace(&l, 0).as_deref(), Some("file:///home/ana/a.txt"));
         assert_eq!(buscar_enlace(&letras("https://"), 3), None);
     }
 

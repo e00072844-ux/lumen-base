@@ -1,0 +1,24 @@
+// niri mínimo para la pantalla de inicio de sesión de LUMEN.
+// Lo lanza /usr/local/bin/lumen-login como el usuario del greeter («greeter» en Arch, «greetd» en Fedora).
+
+hotkey-overlay { skip-at-startup; }
+
+input {
+    touchpad {
+        tap
+        natural-scroll
+    }
+}
+
+layout {
+    background-color "#14141c"
+}
+
+// Al terminar el saludo (con sesión o sin ella) se cierra este niri;
+// lumen-login decide entonces si hay sesión o si pasa al modo texto.
+spawn-sh-at-startup "/usr/local/bin/lumen saludo > /var/lib/greetd/lumen-saludo.log 2>&1; niri msg action quit --skip-confirmation"
+
+binds {
+    // Escape si el saludo se cuelga: cierra niri y sale el modo texto.
+    Ctrl+Alt+BackSpace { quit skip-confirmation=true; }
+}

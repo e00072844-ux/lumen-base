@@ -90,6 +90,7 @@ impl Avisos {
         let pila = gtk::Box::new(gtk::Orientation::Vertical, 0);
         ventana.set_child(Some(&pila));
 
+        marcar_silencio(false);
         let yo = Rc::new(Self {
             silencio: Difusor::nuevo(),
             historial: Difusor::nuevo(),
@@ -183,7 +184,15 @@ impl Avisos {
     pub fn alternar_silencio(&self) {
         let v = !self.callado.get();
         self.callado.set(v);
+        marcar_silencio(v);
         self.silencio.emitir(&v);
+    }
+
+    /// Poner «no molestar» en un estado concreto (órdenes `no-molestar-si/no`).
+    pub fn poner_silencio(&self, v: bool) {
+        if self.callado.get() != v {
+            self.alternar_silencio();
+        }
     }
 
     /// Retira los globos a la vista (siguen en el historial).
@@ -544,4 +553,11 @@ pub fn tarjeta_aviso(aviso: &Aviso, ancho_fijo: bool) -> gtk::Box {
     }
     caja.append(&textos);
     caja
+}
+
+/// Deja a la vista si «no molestar» está puesto, para quien no vive en este
+/// proceso (BIA lo lee: `$XDG_RUNTIME_DIR/lumen-no-molestar` existe = puesto).
+fn marcar_silencio(v: bool) {
+    let ruta = glib::user_runtime_dir().join("lumen-no-molestar");
+    let _ = if v { std::fs::write(&ruta, b"1") } else { std::fs::remove_file(&ruta) };
 }

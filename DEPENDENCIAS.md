@@ -1,4 +1,4 @@
-# Qué instalar antes de Lumen base
+# Qué instalar antes de Lumen
 
 Busca tu distribución, copia sus bloques **en orden** y pégalos en una terminal.
 Después vuelve al [README](README.md) y sigue con «Instalar».
@@ -35,13 +35,13 @@ sudo xbps-install -Su
 **2. Para compilar**
 
 ```sh
-sudo xbps-install -S git rust cargo pkg-config gcc gtk4-devel gtk4-layer-shell-devel gtksourceview5-devel polkit-devel pam-devel sqlite-devel
+sudo xbps-install -S git rust cargo pkg-config gcc gtk4-devel gtk4-layer-shell-devel gtksourceview5-devel poppler-glib-devel polkit-devel pam-devel sqlite-devel
 ```
 
 **3. Para usar**
 
 ```sh
-sudo xbps-install -S niri dbus elogind polkit mesa-dri pipewire wireplumber pulseaudio-utils NetworkManager upower brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl bsdtar 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme dejavu-fonts-ttf
+sudo xbps-install -S niri dbus elogind polkit mesa-dri pipewire wireplumber pulseaudio-utils NetworkManager upower udisks2 gvfs brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl bsdtar 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme dejavu-fonts-ttf
 ```
 
 **4. Encender los servicios**
@@ -92,13 +92,13 @@ doas apk update && doas apk upgrade
 **2. Para compilar**
 
 ```sh
-doas apk add git rust cargo pkgconf build-base gtk4.0-dev gtk4-layer-shell-dev gtksourceview5-dev polkit-dev linux-pam-dev sqlite-dev
+doas apk add git rust cargo pkgconf build-base gtk4.0-dev gtk4-layer-shell-dev gtksourceview5-dev poppler-dev polkit-dev linux-pam-dev sqlite-dev
 ```
 
 **3. Para usar**
 
 ```sh
-doas apk add niri dbus elogind polkit-elogind linux-pam mesa-dri-gallium pipewire wireplumber pipewire-pulse pulseaudio-utils networkmanager networkmanager-wifi upower brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl libarchive-tools 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme font-dejavu
+doas apk add niri dbus elogind polkit-elogind linux-pam mesa-dri-gallium pipewire wireplumber pipewire-pulse pulseaudio-utils networkmanager networkmanager-wifi upower udisks2 gvfs brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl libarchive-tools 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme font-dejavu
 ```
 
 **4. Encender los servicios**
@@ -131,7 +131,7 @@ doas reboot
 **1. Todo junto** (actualiza el sistema e instala lo necesario para compilar y usar)
 
 ```sh
-sudo pacman -Syu --needed base-devel git rust gtk4 gtk4-layer-shell gtksourceview5 polkit pam sqlite niri mesa pipewire wireplumber pipewire-pulse libpulse networkmanager upower brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl libarchive 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme ttf-dejavu
+sudo pacman -Syu --needed base-devel git rust gtk4 gtk4-layer-shell gtksourceview5 poppler-glib polkit pam sqlite niri mesa pipewire wireplumber pipewire-pulse libpulse networkmanager upower udisks2 gvfs brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl libarchive 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme ttf-dejavu
 ```
 
 **2. Encender la red**
@@ -149,7 +149,7 @@ El sonido lo arranca systemd solo; no hay que hacer nada más.
 **1. Todo junto**
 
 ```sh
-sudo dnf install git gcc rust cargo gtk4-devel gtk4-layer-shell-devel gtksourceview5-devel polkit-devel pam-devel sqlite-devel niri pipewire-pulseaudio pulseaudio-utils wireplumber NetworkManager upower brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl bsdtar 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme dejavu-sans-fonts
+sudo dnf install git gcc rust cargo gtk4-devel gtk4-layer-shell-devel gtksourceview5-devel poppler-glib-devel polkit-devel pam-devel sqlite-devel niri pipewire-pulseaudio pulseaudio-utils wireplumber NetworkManager upower udisks2 gvfs brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl bsdtar 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme dejavu-sans-fonts
 ```
 
 En Fedora la red y el sonido ya vienen encendidos.
@@ -169,7 +169,7 @@ Si aun así quieres intentarlo en Debian testing o Ubuntu 26.04, instala niri po
 cuenta y luego:
 
 ```sh
-sudo apt install git build-essential pkgconf rustc cargo libgtk-4-dev libgtk4-layer-shell-dev libgtksourceview-5-dev libpolkit-agent-1-dev libpolkit-gobject-1-dev libpam0g-dev libsqlite3-dev dbus-user-session polkitd pipewire wireplumber pipewire-pulse pulseaudio-utils network-manager upower brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl libarchive-tools 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme fonts-dejavu-core
+sudo apt install git build-essential pkgconf rustc cargo libgtk-4-dev libgtk4-layer-shell-dev libgtksourceview-5-dev libpoppler-glib-dev libpolkit-agent-1-dev libpolkit-gobject-1-dev libpam0g-dev libsqlite3-dev dbus-user-session polkitd pipewire wireplumber pipewire-pulse pulseaudio-utils network-manager upower udisks2 gvfs brightnessctl swayidle swaylock wl-clipboard wf-recorder slurp wtype wlsunset playerctl libarchive-tools 7zip ffmpegthumbnailer xdg-desktop-portal-gtk xdg-desktop-portal-gnome adwaita-icon-theme fonts-dejavu-core
 ```
 
 ---
@@ -188,6 +188,10 @@ solo deja de funcionar esa parte.
 | pipewire, wireplumber, pipewire-pulse, pactl | Sonido y control de volumen | Sí: sin sonido |
 | NetworkManager | Red y Wi-Fi en la barra y en Ajustes | Sí: sin control de red |
 | upower | Batería | Sí: sin indicador de batería |
+| udisks2 | Discos y particiones (Disco) y montar USB | Sí: sin Disco ni montar USB |
+| gvfs | Discos, USB y teléfonos en la barra lateral de Archivos | Recomendado |
+| poppler (al compilar) | Abrir PDF en Visor | No |
+| greetd | Pantalla de inicio de sesión de Lumen (`saludo/instalar.sh`) | Sí |
 | brightnessctl | Brillo de la pantalla | Sí |
 | swayidle | Apagar la pantalla y bloquear por inactividad | Sí |
 | swaylock | Su archivo PAM lo usa el bloqueo de pantalla de Lumen, y es el bloqueo de respaldo si el propio no puede ponerse | Recomendado |

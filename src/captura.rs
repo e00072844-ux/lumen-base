@@ -140,14 +140,15 @@ pub fn capturada(ruta: Option<&str>) {
             icono: &icono,
             titulo: "Captura guardada",
             cuerpo: &cuerpo,
-            botones: &[("default", ""), ("carpeta", "Carpeta")],
+            botones: &[("default", ""), ("anotar", "Anotar"), ("carpeta", "Carpeta")],
             pasajero: false,
             urgente: false,
             caduca: -1,
         },
         Some(Rc::new(move |clave: &str| match clave {
+            "anotar" => crate::abrir_modo(&["anotar", &ruta]),
             "carpeta" => abrir_carpeta(&ruta),
-            _ => crate::abrir_archivo(&ruta),
+            _ => crate::abrir_modo(&["visor", &ruta]),
         })),
     );
 }

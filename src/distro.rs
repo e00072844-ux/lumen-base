@@ -43,25 +43,12 @@ pub fn actual() -> Distro {
     })
 }
 
-pub fn es_fedora() -> bool {
-    actual() == Distro::Fedora
-}
-
 /// Orden para instalar un paquete del sistema.
 pub fn instalar(paquete: &str) -> String {
     match actual() {
         Distro::Fedora => format!("sudo dnf install {paquete}"),
         Distro::Arch => format!("sudo pacman -S {paquete}"),
         Distro::Otra => format!("instala el paquete {paquete}"),
-    }
-}
-
-/// Orden para actualizar todo el sistema.
-pub fn actualizar() -> &'static str {
-    match actual() {
-        Distro::Fedora => "sudo dnf upgrade --refresh",
-        Distro::Arch => "sudo pacman -Syu",
-        Distro::Otra => "actualiza el sistema con su gestor de paquetes",
     }
 }
 

@@ -1,5 +1,5 @@
-//! Ayuda de atajos (Ctrl+? o F1 en BIAcodigo, Ctrl+? en la terminal): todos
-//! los de BIAcodigo y los de la terminal en una ventana, con buscador. Las
+//! Ayuda de atajos (Ctrl+? o F1 en Código de Lumen, Ctrl+? en la terminal): todos
+//! los de Código de Lumen y los de la terminal en una ventana, con buscador. Las
 //! listas se sacan de los manejadores de teclas (`biacodigo/mod.rs`,
 //! `terminal/mod.rs`, `terminal/editor.rs`): si se cambia un atajo allí, aquí.
 
@@ -8,6 +8,81 @@ use gtk::{gdk, glib};
 
 /// (grupo, [(teclas, qué hace)]).
 type Seccion = (&'static str, &'static [(&'static str, &'static str)]);
+
+pub const BIACODIGO: &[Seccion] = &[
+    (
+        "Archivos y proyecto",
+        &[
+            ("Ctrl+P", "Abrir un archivo del proyecto por su nombre"),
+            ("Ctrl+Mayús+P", "Paleta: todo lo que se puede hacer (temas, ajustes, recetas…)"),
+            ("Ctrl+O", "Abrir un archivo (con el selector)"),
+            ("Ctrl+N", "Pestaña nueva"),
+            ("Ctrl+Mayús+N", "Proyecto nuevo (Python, Rust, C, C++)"),
+            ("Ctrl+S", "Guardar"),
+            ("Ctrl+Mayús+S", "Guardar como…"),
+            ("Ctrl+Alt+S", "Guardar todo"),
+            ("Ctrl+W", "Cerrar la pestaña"),
+            ("Ctrl+Q", "Cerrar la ventana (pregunta si hay algo sin guardar)"),
+            ("Ctrl+Tab · Ctrl+AvPág", "Pestaña siguiente"),
+            ("Ctrl+Mayús+Tab · Ctrl+RePág", "Pestaña anterior"),
+        ],
+    ),
+    (
+        "Ver",
+        &[
+            ("Ctrl+B", "Mostrar u ocultar la barra lateral"),
+            ("Ctrl+Mayús+E", "Archivos del proyecto"),
+            ("Ctrl+Mayús+F", "Buscar y reemplazar en todo el proyecto"),
+            ("Ctrl+Mayús+G", "Cambios (git)"),
+            ("Ctrl+J · Ctrl+Ñ", "Panel de abajo (terminales, problemas, diagnóstico)"),
+            ("Ctrl+Mayús+D", "Dividir el editor en dos"),
+            ("Ctrl++ · Ctrl+− · Ctrl+0", "Letra más grande, más pequeña, normal (también las terminales de abajo)"),
+            ("Ctrl+? · F1", "Esta ayuda"),
+        ],
+    ),
+    (
+        "Buscar y moverse",
+        &[
+            ("Ctrl+F", "Buscar en el archivo"),
+            ("Ctrl+H", "Reemplazar en el archivo"),
+            ("F3 · Mayús+F3", "Siguiente · anterior"),
+            ("Ctrl+G", "Ir a una línea"),
+            ("Escape", "Cerrar la búsqueda o las diferencias"),
+            ("Alt+← · Alt+→", "Atrás · adelante (también los botones laterales del ratón)"),
+            ("Ctrl+Mayús+O", "Símbolos del archivo (funciones, tipos…)"),
+            ("Ctrl+T", "Símbolos de todo el proyecto"),
+            ("Alt+F5 · Alt+Mayús+F5", "Siguiente · anterior cambio de git en el archivo"),
+        ],
+    ),
+    (
+        "Ayuda del lenguaje",
+        &[
+            ("Ctrl+Espacio", "Proponer cómo completar"),
+            ("F12 · Ctrl+clic", "Ir a la definición"),
+            ("Mayús+F12", "Dónde se usa (referencias)"),
+            ("F2", "Renombrar el símbolo en todo el proyecto"),
+            ("Ctrl+Mayús+I", "Formatear el archivo"),
+        ],
+    ),
+    (
+        "Ejecutar y errores",
+        &[
+            ("F5", "Repetir la última tarea (ejecutar, compilar, probar)"),
+            ("Ctrl+Mayús+B", "Elegir una tarea"),
+            ("F8 · Mayús+F8", "Siguiente · anterior problema"),
+            ("Ctrl+Mayús+R", "Recetas (scripts guardados)"),
+        ],
+    ),
+    (
+        "Con el foco en una terminal de abajo",
+        &[
+            ("Ctrl+letra", "Es de bash (Ctrl+C, Ctrl+R, Ctrl+W…), no de Código de Lumen"),
+            ("Ctrl+Mayús+C · Ctrl+Mayús+V", "Copiar · pegar"),
+            ("Ctrl+J · F5 · F8 · Ctrl+Q", "Siguen funcionando"),
+            ("Ctrl+Mayús+P · F · E · G · R", "Paleta, buscar, archivos, cambios, recetas"),
+        ],
+    ),
+];
 
 pub const TERMINAL: &[Seccion] = &[
     (
@@ -36,7 +111,7 @@ pub const TERMINAL: &[Seccion] = &[
     (
         "Herramientas",
         &[
-            ("Ctrl+Mayús+P", "Paleta: órdenes guardadas, temas, carpetas…"),
+            ("Ctrl+Mayús+P", "Paleta: órdenes guardadas, recetas, temas, carpetas…"),
             ("Ctrl+Mayús+B", "Barra lateral (archivos, historial, guardadas)"),
             ("Ctrl+Mayús+I", "Quitar o poner el editor de órdenes"),
             ("Ctrl+?", "Esta ayuda"),
@@ -89,8 +164,11 @@ pub fn mostrar(padre: &impl IsA<gtk::Window>, primero: &str) {
     caja.append(&rollo);
     win.set_child(Some(&caja));
 
-    let _ = primero;
-    let partes: [(&str, &[Seccion]); 1] = [("Terminal", TERMINAL)];
+    let partes: [(&str, &[Seccion]); 2] = if primero == "terminal" {
+        [("Terminal", TERMINAL), ("Código de Lumen", BIACODIGO)]
+    } else {
+        [("Código de Lumen", BIACODIGO), ("Terminal", TERMINAL)]
+    };
     let pintar = {
         let lista = lista.clone();
         move |filtro: &str| {
@@ -185,7 +263,7 @@ mod pruebas {
 
     #[test]
     fn todo_tiene_teclas_y_explicacion() {
-        for (_, filas) in TERMINAL.iter() {
+        for (_, filas) in BIACODIGO.iter().chain(TERMINAL) {
             assert!(!filas.is_empty());
             for (t, q) in *filas {
                 assert!(!t.is_empty() && !q.is_empty());

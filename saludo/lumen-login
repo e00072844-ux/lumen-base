@@ -1,0 +1,46 @@
+#!/bin/bash
+# Inicio de sesión de LUMEN con respaldo. Lo lanza greetd (default_session) como el usuario del greeter («greeter» en Arch, «greetd» en Fedora).
+# 1) Abre el saludo gráfico (niri mínimo + `lumen saludo`).
+# 2) Si se cierra SIN haber iniciado sesión (niri roto, el saludo se cayó, o se pulsó
+#    Ctrl+Alt+Retroceso), abre tuigreet: modo texto, sin compositor.
+# La marca la escribe `lumen saludo` justo cuando greetd acepta la sesión.
+export HOME=/var/lib/greetd
+MARCA=/var/lib/greetd/lumen-login-ok
+LOG=/var/lib/greetd/lumen-login.log
+rm -f "$MARCA"
+export LUMEN_SALUDO_MARCA="$MARCA"
+
+# Espera a la gráfica de verdad. Si el arranque es rápido, greetd llega antes que el
+# driver (amdgpu, i915…): niri se abriría sobre la pantalla provisional (simpledrm),
+# esta desaparece al cargar el driver y niri se cae → saltaba el modo texto.
+grafica_lista() {
+    local c drv
+    for c in /sys/class/drm/card[0-9]*; do
+        [ -e "$c/device/driver" ] || continue
+        drv=$(basename "$(readlink "$c/device/driver")")
+        [ "$drv" != simple-framebuffer ] && return 0
+    done
+    return 1
+}
+for _ in $(seq 1 80); do      # hasta 20 s; sin gráfica real, sigue con la provisional
+    grafica_lista && break
+    sleep 0.25
+done
+grafica_lista || echo "$(date '+%F %T') saludo: sin driver gráfico tras 20 s, sigo igual" >> "$LOG"
+
+if command -v niri >/dev/null 2>&1 && [ -x /usr/local/bin/lumen ] && [ -r /etc/greetd/lumen/niri.kdl ]; then
+    echo "$(date '+%F %T') saludo: abriendo" >> "$LOG"
+    niri -c /etc/greetd/lumen/niri.kdl > /var/lib/greetd/lumen-niri.log 2>&1
+    echo "$(date '+%F %T') saludo: niri salió con $?" >> "$LOG"
+fi
+
+if [ -e "$MARCA" ]; then
+    rm -f "$MARCA"
+    exit 0   # sesión aceptada: greetd la arranca al salir este programa
+fi
+
+echo "$(date '+%F %T') sin sesión: pasando a tuigreet" >> "$LOG"
+printf '\033c'
+exec tuigreet --time --asterisks --remember --remember-session \
+    --sessions /usr/share/wayland-sessions \
+    --greeting "El saludo de LUMEN no arrancó · modo texto (F3: sesión)"

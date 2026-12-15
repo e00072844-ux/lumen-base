@@ -177,9 +177,9 @@ pub fn aplicar_css() {
     });
 }
 
-// ── El tema en el editor (BIAcodigo, Texto, el editor de órdenes) ───────────
+// ── El tema en el editor (Código de Lumen, Texto, el editor de órdenes) ───────────
 
-/// Vigila el tema elegido en OTRO programa de Lumen (la terminal y BIAcodigo
+/// Vigila el tema elegido en OTRO programa de Lumen (la terminal y Código de Lumen
 /// son procesos distintos y lo guardan en el mismo `terminal.conf`).
 pub fn vigilar_tema() {
     thread_local! {

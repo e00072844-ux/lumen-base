@@ -26,7 +26,16 @@ struct Grupo {
     /// La última que tuvo el foco: a esa se vuelve al pulsar.
     reciente: Option<u64>,
     titulo: String,
+    /// Ventanas que vienen de otro equipo (lumen laboratorio): van aparte de
+    /// las de la misma app de este equipo, con su etiqueta.
+    remota: bool,
 }
+
+/// Etiqueta de las ventanas que vienen de otro equipo, y el principio de su
+/// globo («En otro equipo: Firefox»).
+const ETIQUETA_REMOTA: &str = "Remota";
+const EN_REMOTA: &str = "En otro equipo";
+const ICONO_REMOTA: &str = "network-server-symbolic";
 
 /// Lo que el dock necesita de cada ventana de niri.
 struct Vista {
@@ -291,15 +300,20 @@ impl Dock {
         let mut recientes: Vec<(u64, u32)> = vec![(0, 0); grupos.len()];
         let vistas = self.vistas.borrow();
         for v in vistas.iter() {
-            let clave = self
+            let remota = false;
+            let mut clave = self
                 .info(&v.app)
                 .and_then(|i| i.id())
                 .map(|i| i.to_string())
                 .unwrap_or_else(|| v.app.clone());
+            if remota {
+                clave = format!("remota:{clave}");
+            }
             let i = grupos.iter().position(|g| g.clave == clave).unwrap_or_else(|| {
                 grupos.push(Grupo {
                     app: v.app.clone(),
                     clave,
+                    remota,
                     ..Default::default()
                 });
                 recientes.push((0, 0));
@@ -342,7 +356,12 @@ impl Dock {
             clase(&f.boton, "enfocada", g.enfocada.is_some());
             clase(&f.boton, "abierta", !g.ventanas.is_empty());
             clase(&f.boton, "varias", g.ventanas.len() > 1);
-            let nombre = self.info(&g.app).map(|a| a.display_name().to_string());
+            let mut nombre = self.info(&g.app).map(|a| a.display_name().to_string());
+            if g.remota {
+                // El nombre de la app de aquí si la hay; si no, el título sin el prefijo.
+                let t = g.titulo.clone();
+                nombre = Some(format!("{EN_REMOTA}: {}", nombre.unwrap_or(t)));
+            }
             let ayuda = match (nombre, g.ventanas.len()) {
                 (Some(n), 1) if !g.titulo.is_empty() => format!("{n} — {}", g.titulo),
                 (Some(n), 0 | 1) => n,
@@ -403,23 +422,41 @@ impl Dock {
                 let tema = gdk::Display::default().map(|d| gtk::IconTheme::for_display(&d));
                 let nombre = if tema.as_ref().is_some_and(|t| t.has_icon(&g.app)) {
                     g.app.as_str()
+                } else if g.remota {
+                    ICONO_REMOTA
                 } else {
                     "application-x-executable"
                 };
                 gtk::Image::from_icon_name(nombre)
             }
         };
-        let info = info_icono;
+        // Las remotas no abren nada de aquí (clic central, «Nueva ventana»):
+        // la app que se abriría sería la de este equipo.
+        let info = if g.remota { None } else { info_icono };
         imagen.set_pixel_size(crate::ajustes::actual().dock_iconos as i32);
         let marca = gtk::Box::new(gtk::Orientation::Horizontal, 0);
         marca.add_css_class("dock-marca");
         marca.set_halign(gtk::Align::Center);
         let columna = gtk::Box::new(gtk::Orientation::Vertical, 3);
-        columna.append(&imagen);
+        if g.remota {
+            let encima = gtk::Overlay::new();
+            encima.set_child(Some(&imagen));
+            let etiqueta = gtk::Label::new(Some(ETIQUETA_REMOTA));
+            etiqueta.add_css_class("dock-remota-etiqueta");
+            etiqueta.set_halign(gtk::Align::Center);
+            etiqueta.set_valign(gtk::Align::End);
+            encima.add_overlay(&etiqueta);
+            columna.append(&encima);
+        } else {
+            columna.append(&imagen);
+        }
         columna.append(&marca);
         let boton = gtk::Button::new();
         boton.set_child(Some(&columna));
         boton.add_css_class("dock-app");
+        if g.remota {
+            boton.add_css_class("remota");
+        }
 
         let grupo = Rc::new(RefCell::new(g.clone()));
         // Clic: ir a la ventana; si ya es la activa, pasar a la siguiente de la misma

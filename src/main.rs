@@ -4,12 +4,16 @@
 //! `lumen vigilar`    la arranca y la vuelve a arrancar si se cae (lo usa niri).
 //! `lumen msg <cmd>`  envía una orden a la interfaz en marcha.
 
+mod accesos;
+mod anotar;
 mod bandeja;
+mod biacodigo;
 mod ajustes;
 mod ajustes_pantalla;
 mod ajustes_red;
 mod ajustes_ui;
 mod atajos;
+mod analizador;
 mod archivos;
 mod archivos_ops;
 mod barra;
@@ -22,35 +26,42 @@ mod clip;
 mod clip_datos;
 mod distro;
 mod dialogo;
-mod dock;
+mod documento;
+mod disco;
 mod disco_motor;
+mod dock;
 mod emojis;
 mod fondo;
-mod formulario;
 mod fondos;
 mod grupos;
+mod huella;
 mod lanzador;
+mod medir;
 mod menu;
+mod musica;
 mod niri;
 mod niri_conf;
 mod notif;
 mod osd;
-mod huella;
 mod pam;
 mod permiso;
 mod panel;
+mod pulso;
 mod pulso_datos;
+mod recetas;
 mod recursos;
 mod redes;
 mod reposo;
 mod rotulos;
+mod saludo;
 mod sesion;
 mod sistema;
 mod terminal;
+mod texto;
+mod visor;
 mod vista;
 mod usb_avisos;
 mod vigilante;
-mod xml;
 
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
@@ -63,10 +74,18 @@ use std::rc::Rc;
 const AYUDA: &str = "\
 lumen                 arranca la interfaz
 lumen msg <orden>     envía una orden
-lumen ajustes [PÁGINA]   preferencias (red, pantalla, vista, apariencia, barra, dock, ventanas, entrada, filtro, sonido, energia)
+lumen ajustes [PÁGINA]   preferencias (red, pantalla, vista, apariencia, barra, accesos, dock, ventanas, entrada, sonido, energia)
 lumen terminal [-d CARPETA] [-e ORDEN…]   terminal
+lumen texto [ARCHIVO…]                    editor de texto
+lumen biacodigo [CARPETA|ARCHIVO…]        editor de proyectos (código, git, terminal, tareas)
 lumen archivos [CARPETA]                  gestor de archivos
+lumen visor [ARCHIVO…]                    visor de imágenes y PDF
+lumen pulso [resumen|procesos|red]        monitor del sistema
+lumen disco                               discos y particiones
+lumen anotar ARCHIVO                      anotar una imagen (flechas, recuadros, texto, pixelar, recortar)
+lumen saludo          pantalla de inicio de sesión (la lanza greetd)";
 
+const AYUDA_ORDENES: &str = "\
 órdenes:
   lanzador | centro | sesion | calendario | fondos     abre o cierra un panel
   fondo-recargar                                       vuelve a leer el fondo elegido
@@ -80,6 +99,14 @@ lumen archivos [CARPETA]                  gestor de archivos
   tono | tono-frio | tono-neutro | tono-calido          tono de la pantalla (tono: pasa al siguiente)
   media-alternar | media-siguiente | media-anterior
   bloquear | no-molestar | ajustes | recargar | reiniciar | salir";
+
+/// La ayuda de `lumen` sin argumentos.
+fn ayuda() -> String {
+    let mut a = AYUDA.to_string();
+    a.push_str("\n\n");
+    a.push_str(AYUDA_ORDENES);
+    a
+}
 
 fn ruta_socket() -> PathBuf {
     let base = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
@@ -104,9 +131,9 @@ impl<T> Difusor<T> {
     }
 }
 
-
 fn main() -> glib::ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    medir::preparar();
     match args.first().map(String::as_str) {
         None => {
             // Una sola interfaz por sesión: una segunda se quedaría con el socket
@@ -118,6 +145,7 @@ fn main() -> glib::ExitCode {
         }
         Some("vigilar") => return vigilante::ejecutar(),
         Some("msg") if args.len() == 2 => return enviar(&args[1]),
+        Some("saludo") => return saludo::ejecutar(),
         // Interna: la lanza el bloqueo para esperar la huella (ver huella.rs).
         Some(huella::ORDEN) => return huella::ayudante(&args[1..]),
         Some("ajustes") => return ajustes_ui::ejecutar(&args[1..]),
@@ -128,8 +156,14 @@ fn main() -> glib::ExitCode {
         }
         Some("terminal") => return terminal::ejecutar(&args[1..]),
         Some("archivos") => return archivos::ejecutar(&args[1..]),
+        Some("texto") => return texto::ejecutar(&args[1..]),
+        Some("biacodigo") => return biacodigo::ejecutar(&args[1..]),
+        Some("visor") => return visor::ejecutar(&args[1..]),
+        Some("pulso") => return pulso::ejecutar(&args[1..]),
+        Some("disco") => return disco::ejecutar(&args[1..]),
+        Some("anotar") => return anotar::ejecutar(&args[1..]),
         _ => {
-            println!("{AYUDA}");
+            println!("{}", ayuda());
             return glib::ExitCode::SUCCESS;
         }
     }
@@ -166,16 +200,6 @@ pub fn abrir_modo(args: &[&str]) {
             });
         }
         Err(e) => eprintln!("lumen: no pude abrir «{}»: {e}", args.join(" ")),
-    }
-}
-
-/// Abre un archivo con la aplicación predeterminada del sistema (lo que haría
-/// xdg-open). Sustituye a las apps de Lumen que no van en esta versión base.
-pub fn abrir_archivo(ruta: &str) {
-    let uri = gio::File::for_path(ruta).uri();
-    let ctx = gdk::Display::default().map(|d| d.app_launch_context());
-    if let Err(e) = gio::AppInfo::launch_default_for_uri(&uri, ctx.as_ref()) {
-        eprintln!("lumen: no pude abrir {ruta}: {e}");
     }
 }
 
@@ -404,6 +428,8 @@ fn montar(app: &gtk::Application) {
                 "media-anterior" => sistema::media("previous"),
                 "bloquear" => bloqueo::bloquear_y_avisar(con),
                 "no-molestar" => avisos.alternar_silencio(),
+                "no-molestar-si" => avisos.poner_silencio(true),
+                "no-molestar-no" => avisos.poner_silencio(false),
                 "ajustes" => abrir_ajustes(),
                 "recargar" => ajustes::recargar(),
                 "tono" => vista::siguiente_tono(),

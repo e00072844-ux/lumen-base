@@ -4,10 +4,11 @@ use crate::barra::{boton_icono, clase};
 use crate::notif::{Aviso, Avisos, tarjeta_aviso};
 use crate::panel::{Opciones, Panel};
 use crate::sesion::{self, Sesion};
-use crate::{Difusor, redes, sistema};
+use crate::{Difusor, accesos, redes, sistema};
 use gtk::prelude::*;
 use gtk::{glib, pango};
 use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -16,6 +17,9 @@ pub struct Centro {
     pila: gtk::Stack,
     media: Media,
     avisos: Rc<Avisos>,
+    /// Relee los accesos rápidos que no avisan solos (BIA, batería…);
+    /// `true` al abrir el panel (entonces también los lentos).
+    repasar: Rc<dyn Fn(bool)>,
 }
 
 impl Centro {
@@ -104,6 +108,9 @@ impl Centro {
         quien.append(&nombre);
         quien.append(&bateria);
         cabecera.append(&quien);
+        let lapiz = boton_icono("document-edit-symbolic", "Elegir los accesos rápidos");
+        lapiz.add_css_class("relleno");
+        cabecera.append(&lapiz);
         let rueda = boton_icono("emblem-system-symbolic", "Ajustes");
         rueda.add_css_class("relleno");
         rueda.connect_clicked({
@@ -147,29 +154,57 @@ impl Centro {
         tarjeta.append(&cabecera);
 
         // ── Interruptores ──
+        // Cada acceso rápido se crea una vez; cuáles salen y en qué orden lo
+        // dicen los ajustes (se eligen con el lápiz o en Ajustes). Se colocan
+        // de dos en dos y sin huecos: si uno no está disponible, los demás suben.
         let rejilla = gtk::Grid::new();
         rejilla.set_row_spacing(10);
         rejilla.set_column_spacing(10);
         rejilla.set_column_homogeneous(true);
-        let wifi = Tecla::nueva("network-wireless-signal-excellent-symbolic", "Wi-Fi", true);
-        let azul = Tecla::nueva("bluetooth-active-symbolic", "Bluetooth", true);
-        let calma = Tecla::nueva("notifications-disabled-symbolic", "No molestar", false);
-        let perfil = Tecla::nueva("power-profile-balanced-symbolic", "Energía", false);
-        rejilla.attach(&wifi.caja, 0, 0, 1, 1);
-        rejilla.attach(&azul.caja, 1, 0, 1, 1);
-        rejilla.attach(&calma.caja, 0, 1, 1, 1);
-        rejilla.attach(&perfil.caja, 1, 1, 1, 1);
-        let noche = Tecla::nueva("night-light-symbolic", "Luz nocturna", false);
-        let avion = Tecla::nueva("airplane-mode-symbolic", "Modo avión", false);
-        rejilla.attach(&noche.caja, 0, 2, 1, 1);
-        rejilla.attach(&avion.caja, 1, 2, 1, 1);
-        let foto = Tecla::nueva("camera-photo-symbolic", "Captura", true);
+        let teclas: Rc<HashMap<&'static str, Tecla>> = Rc::new(
+            accesos::TODAS
+                .iter()
+                .map(|d| {
+                    let flecha = matches!(d.id, "wifi" | "bluetooth" | "captura" | "dns" | "bia");
+                    (d.id, Tecla::nueva(d.icono, d.nombre, flecha))
+                })
+                .collect(),
+        );
+        let t = |id: &str| teclas[id].clone();
+        let colocar: Rc<dyn Fn()> = Rc::new({
+            let (rejilla, teclas) = (rejilla.clone(), teclas.clone());
+            move || {
+                while let Some(hijo) = rejilla.first_child() {
+                    rejilla.remove(&hijo);
+                }
+                let a = crate::ajustes::actual();
+                let puestas = accesos::elegidas(&a).into_iter().filter(|id| accesos::falta(id).is_none());
+                for (i, id) in puestas.enumerate() {
+                    rejilla.attach(&teclas[id].caja, (i % 2) as i32, (i / 2) as i32, 1, 1);
+                }
+            }
+        });
+        crate::ajustes::oir({
+            let colocar = colocar.clone();
+            let lista = RefCell::new(None::<String>);
+            move |a| {
+                if lista.replace(Some(a.centro_teclas.clone())).as_ref() != Some(&a.centro_teclas) {
+                    colocar();
+                }
+            }
+        });
+        let (wifi, azul, calma, perfil) = (t("wifi"), t("bluetooth"), t("calma"), t("energia"));
+        let (noche, avion, foto, tono) = (t("noche"), t("avion"), t("captura"), t("tono"));
         foto.estado.set_text("Una zona");
-        rejilla.attach(&foto.caja, 0, 3, 1, 1);
+        // Sin Wi-Fi (un PC de mesa, una VM), el botón es solo «Red»: dice si
+        // hay cable y abre Ajustes → Red.
+        let sin_wifi = !sistema::hay_wifi();
+        if sin_wifi {
+            wifi.titulo.set_text("Red");
+            wifi.flecha.set_visible(false);
+        }
         // Tono de la pantalla: cada clic pasa al siguiente (Neutro → Frío → Cálido).
-        let tono = Tecla::nueva("display-brightness-symbolic", "Tono", false);
         tono.boton.set_tooltip_text(Some("Neutro → Frío → Cálido"));
-        rejilla.attach(&tono.caja, 0, 4, 1, 1);
         tono.boton.connect_clicked(|_| crate::vista::siguiente_tono());
         crate::ajustes::oir({
             let tono = tono.clone();
@@ -183,6 +218,158 @@ impl Centro {
             }
         });
         tarjeta.append(&rejilla);
+
+        // Micrófono: su estado llega con el resto del sistema (más abajo).
+        let micro = t("micro");
+        micro.boton.connect_clicked(|_| sistema::micro_mudo());
+
+        // Mantener despierta: sin apagar pantalla, bloquear ni suspender por
+        // inactividad hasta quitarla (o reiniciar la sesión).
+        let despierta = t("despierta");
+        let pintar_despierta = {
+            let despierta = despierta.clone();
+            move || {
+                let si = crate::reposo::despierta();
+                despierta.fijar(si, if si { "Encendida" } else { "Apagada" });
+            }
+        };
+        pintar_despierta();
+        despierta.boton.connect_clicked({
+            let pintar = pintar_despierta.clone();
+            move |_| {
+                crate::reposo::poner_despierta(!crate::reposo::despierta());
+                pintar();
+            }
+        });
+
+        // Grabar toda la pantalla. Al empezar se cierra el panel y se espera a
+        // que se vaya, para que no salga en el vídeo.
+        let grabar = t("grabar");
+        let grabando = Rc::new(Cell::new(false));
+        crate::captura::oir({
+            let (grabar, grabando) = (grabar.clone(), grabando.clone());
+            move |e| {
+                grabando.set(e.is_some());
+                match e {
+                    Some(s) => grabar.fijar(true, &format!("Grabando · {}", crate::captura::tiempo(*s))),
+                    None => grabar.fijar(false, "Toda la pantalla"),
+                }
+            }
+        });
+        grabar.boton.connect_clicked({
+            let panel = panel.clone();
+            move |_| {
+                if grabando.get() {
+                    crate::captura::alternar_grabacion(false);
+                    return;
+                }
+                panel.cerrar();
+                glib::timeout_add_local_once(Duration::from_millis(350), || {
+                    crate::captura::alternar_grabacion(false);
+                });
+            }
+        });
+
+        // Modo oscuro o claro.
+        let oscuro = t("oscuro");
+        oscuro.boton.connect_clicked(|_| {
+            crate::ajustes::modificar(|a| a.modo = if a.modo == "oscuro" { "claro" } else { "oscuro" }.into());
+        });
+        crate::ajustes::oir({
+            let oscuro = oscuro.clone();
+            move |a| {
+                let si = a.modo == "oscuro";
+                oscuro.fijar(si, if si { "Encendido" } else { "Apagado" });
+            }
+        });
+
+        // Proteger la batería (límite de carga de UPower). Se lee al abrir el
+        // panel, y solo si está en él: preguntar a UPower no es gratis.
+        let carga = t("carga");
+        let pintar_carga = {
+            let carga = carga.clone();
+            move || {
+                if carga.caja.parent().is_none() {
+                    return;
+                }
+                let carga = carga.clone();
+                sistema::en_hilo(sistema::limite_carga, move |r| {
+                    if let Some((_, activo, fin)) = r {
+                        let texto = if activo { format!("Hasta el {fin} %") } else { "Carga completa".into() };
+                        carga.fijar(activo, &texto);
+                    }
+                });
+            }
+        };
+        // Recién añadida (o al arrancar, si ya estaba): leerla una vez.
+        crate::ajustes::oir({
+            let (pintar, tenia) = (pintar_carga.clone(), Cell::new(false));
+            move |a| {
+                let tiene = accesos::elegidas(a).contains(&"carga");
+                if tiene && !tenia.replace(tiene) {
+                    pintar();
+                }
+                tenia.set(tiene);
+            }
+        });
+        carga.boton.connect_clicked({
+            let pintar = pintar_carga.clone();
+            move |_| {
+                let pintar = pintar.clone();
+                sistema::en_hilo(sistema::limite_carga, move |r| {
+                    let Some((ruta, activo, _)) = r else { return };
+                    sistema::poner_limite_carga(&ruta, !activo, move |hecho| {
+                        if let Err(e) = hecho {
+                            eprintln!("lumen: límite de carga: {e}");
+                        }
+                        pintar();
+                    });
+                });
+            }
+        });
+
+        let repasar: Rc<dyn Fn(bool)> = Rc::new(move |al_abrir| {
+            pintar_despierta();
+            if al_abrir {
+                pintar_carga();
+            }
+        });
+        tarjeta.append(&rejilla);
+
+        // El lápiz: elegir cuáles salen y en qué orden, aquí mismo.
+        {
+            let editor = accesos::editor(|lista| crate::ajustes::modificar(|a| a.centro_teclas = lista));
+            let caja = gtk::Box::new(gtk::Orientation::Vertical, 10);
+            let cabecera = gtk::Box::new(gtk::Orientation::Horizontal, 8);
+            let atras = boton_icono("go-previous-symbolic", "Volver");
+            atras.add_css_class("relleno");
+            atras.connect_clicked({
+                let pila = pila.clone();
+                move |_| pila.set_visible_child_name("principal")
+            });
+            cabecera.append(&atras);
+            let rotulo = gtk::Label::new(Some("Accesos rápidos"));
+            rotulo.add_css_class("subtitulo");
+            rotulo.set_hexpand(true);
+            rotulo.set_halign(gtk::Align::Start);
+            cabecera.append(&rotulo);
+            caja.append(&cabecera);
+            let rollo = gtk::ScrolledWindow::builder()
+                .hscrollbar_policy(gtk::PolicyType::Never)
+                .propagate_natural_height(true)
+                .max_content_height(620)
+                .child(&editor.caja)
+                .build();
+            caja.append(&rollo);
+            pila.add_named(&caja, Some("editar"));
+            lapiz.connect_clicked({
+                let (pila, cargar) = (pila.clone(), editor.cargar.clone());
+                move |_| {
+                    cargar();
+                    pila.set_visible_child_name("editar");
+                }
+            });
+        }
 
         // Luz nocturna: encendida siempre, o apagada. El horario se elige en Ajustes.
         noche.boton.connect_clicked(|_| {
@@ -234,7 +421,13 @@ impl Centro {
         let ultimo: Rc<RefCell<sistema::Sis>> = Rc::default();
         wifi.boton.connect_clicked({
             let u = ultimo.clone();
-            move |_| sistema::wifi(!u.borrow().wifi_activo)
+            move |_| {
+                if sin_wifi {
+                    crate::abrir_modo(&["ajustes", "red"]);
+                } else {
+                    sistema::wifi(!u.borrow().wifi_activo)
+                }
+            }
         });
         azul.boton.connect_clicked({
             let u = ultimo.clone();
@@ -264,6 +457,11 @@ impl Centro {
         let volumen = Deslizador::nuevo("audio-volume-high-symbolic", sistema::volumen);
         volumen.boton.connect_clicked(|_| sistema::volumen_mudo());
         volumen.boton.set_tooltip_text(Some("Silenciar"));
+        // Si el sonido sale por unos audífonos Bluetooth, se ve al final de la barra.
+        let por_bt = gtk::Image::from_icon_name("bluetooth-active-symbolic");
+        por_bt.add_css_class("salida-bt");
+        por_bt.set_visible(false);
+        volumen.caja.append(&por_bt);
         tarjeta.append(&volumen.caja);
         let brillo = Deslizador::nuevo("display-brightness-symbolic", sistema::brillo);
         brillo.boton.set_can_target(false);
@@ -274,21 +472,36 @@ impl Centro {
             let ultimo = ultimo.clone();
             move |s| {
                 *ultimo.borrow_mut() = s.clone();
-                wifi.icono
-                    .set_icon_name(Some(sistema::icono_red(&s.red, s.wifi_activo)));
+                let conectada = !matches!(s.red, sistema::Red::Nada);
+                wifi.icono.set_icon_name(Some(match s.red {
+                    sistema::Red::Nada if sin_wifi => "network-wired-disconnected-symbolic",
+                    _ => sistema::icono_red(&s.red, s.wifi_activo),
+                }));
                 let red = match &s.red {
                     sistema::Red::Wifi { nombre, .. } => nombre.as_str(),
                     sistema::Red::Cable => "Cable",
-                    sistema::Red::Nada if s.wifi_activo => "Sin conexión",
+                    sistema::Red::Nada if s.wifi_activo || sin_wifi => "Sin conexión",
                     sistema::Red::Nada => "Apagado",
                 };
-                wifi.fijar(s.wifi_activo, red);
+                wifi.fijar(if sin_wifi { conectada } else { s.wifi_activo }, red);
                 azul.icono.set_icon_name(Some(if s.bluetooth {
                     "bluetooth-active-symbolic"
                 } else {
                     "bluetooth-disabled-symbolic"
                 }));
-                azul.fijar(s.bluetooth, if s.bluetooth { "Encendido" } else { "Apagado" });
+                // Como el Wi-Fi con su red: si hay algo conectado, se dice qué.
+                let estado = match s.bt_conectados.as_slice() {
+                    _ if !s.bluetooth => "Apagado".to_string(),
+                    [] => "Encendido".to_string(),
+                    [uno] => uno.clone(),
+                    varios => format!("{} conectados", varios.len()),
+                };
+                azul.fijar(s.bluetooth, &estado);
+                azul.boton.set_tooltip_text(
+                    (!s.bt_conectados.is_empty())
+                        .then(|| format!("Conectado: {}", s.bt_conectados.join(", ")))
+                        .as_deref(),
+                );
                 let (icono, texto) = match s.perfil.as_str() {
                     "power-saver" => ("power-profile-power-saver-symbolic", "Ahorro"),
                     "performance" => ("power-profile-performance-symbolic", "Rendimiento"),
@@ -300,7 +513,23 @@ impl Centro {
 
                 volumen.icono.set_icon_name(Some(sistema::icono_volumen(s)));
                 volumen.fijar(s.vol);
+                por_bt.set_visible(s.salida_bt.is_some());
+                por_bt.set_tooltip_text(
+                    s.salida_bt.as_ref().map(|n| format!("El sonido sale por {n}")).as_deref(),
+                );
                 brillo.fijar(s.brillo);
+                match s.micro {
+                    Some(mudo) => {
+                        micro.icono.set_icon_name(Some(if mudo {
+                            "microphone-sensitivity-muted-symbolic"
+                        } else {
+                            "audio-input-microphone-symbolic"
+                        }));
+                        micro.fijar(!mudo, if mudo { "Silenciado" } else { "Activo" });
+                    }
+                    None => micro.fijar(false, "No hay micrófono"),
+                }
+                micro.boton.set_sensitive(s.micro.is_some());
                 let en_avion = sistema::modo_avion();
                 avion.fijar(en_avion, if en_avion { "Encendido" } else { "Apagado" });
                 if let Some((pct, enchufada)) = s.bateria {
@@ -379,6 +608,7 @@ impl Centro {
             pila,
             media,
             avisos: avisos.clone(),
+            repasar,
         });
         // La música solo se consulta mientras el panel está a la vista.
         glib::timeout_add_seconds_local(2, {
@@ -389,6 +619,7 @@ impl Centro {
                 };
                 if yo.panel.visible() {
                     yo.media.leer();
+                    (yo.repasar)(false);
                 }
                 glib::ControlFlow::Continue
             }
@@ -404,6 +635,7 @@ impl Centro {
         if !self.panel.visible() {
             self.pila.set_visible_child_name("principal");
             self.media.leer();
+            (self.repasar)(true);
             sistema::refrescar();
             // El panel ya enseña los avisos: los globos sobran.
             self.avisos.recoger();
@@ -422,6 +654,7 @@ struct Tecla {
     boton: gtk::Button,
     flecha: gtk::Button,
     icono: gtk::Image,
+    titulo: gtk::Label,
     estado: gtk::Label,
 }
 
@@ -461,6 +694,7 @@ impl Tecla {
             boton,
             flecha,
             icono,
+            titulo,
             estado,
         }
     }

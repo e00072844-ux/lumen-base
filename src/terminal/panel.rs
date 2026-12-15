@@ -29,8 +29,6 @@ pub struct Panel {
     pub al_buscar: RefCell<Option<Rc<dyn Fn()>>>,
     /// «Guardar esta orden» (la ventana pregunta el nombre).
     pub al_guardar: RefCell<Option<Rc<dyn Fn(String)>>>,
-    /// «Explicar con BIA» (id de la orden).
-    /// «# …» en el editor: preguntar a BIA por una orden.
     /// Las carpetas de la última orden consultada: (id, ya terminó) → rutas.
     rutas_vistas: RefCell<Option<((i64, bool), Vec<PathBuf>)>>,
 }
@@ -172,15 +170,15 @@ pub fn rutas_para_el_shell(rutas: &[String]) -> String {
 mod pruebas {
     #[test]
     fn rutas_soltadas() {
-        let r = vec!["/home/edip/mi carpeta".to_string(), "/tmp/it's.txt".to_string()];
-        assert_eq!(super::rutas_para_el_shell(&r), r"'/home/edip/mi carpeta' '/tmp/it'\''s.txt' ");
+        let r = vec!["/home/ana/mi carpeta".to_string(), "/tmp/it's.txt".to_string()];
+        assert_eq!(super::rutas_para_el_shell(&r), r"'/home/ana/mi carpeta' '/tmp/it'\''s.txt' ");
         assert_eq!(super::rutas_para_el_shell(&[]), "");
     }
 }
 
 impl Panel {
     /// Arranca `orden` (o el shell) en `carpeta`, con las variables de
-    /// `entorno` de más (BIAcodigo pide la suya, ver `SIN_FASTFETCH`).
+    /// `entorno` de más (Código de Lumen pide la suya, ver `SIN_FASTFETCH`).
     pub fn nuevo(
         orden: &[String],
         carpeta: Option<String>,

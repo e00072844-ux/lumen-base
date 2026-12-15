@@ -42,9 +42,7 @@ fn suborden(programa: &str) -> &'static [&'static str] {
             "info", "install", "list", "override", "remote-add", "remotes", "repair", "run", "search", "uninstall",
             "update",
         ],
-        "lumen" => &[
-            "ajustes", "archivos", "msg", "terminal",
-        ],
+        "lumen" => &["ajustes", "anotar", "archivos", "biacodigo", "disco", "msg", "pulso", "terminal", "texto", "visor"],
         _ => &[],
     }
 }
@@ -405,6 +403,10 @@ mod pruebas {
 
     #[test]
     fn este_repositorio_tiene_ramas() {
+        // Solo si se compila desde git (no desde un .tar.gz).
+        if !Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/.git")).exists() {
+            return;
+        }
         let ramas = ramas_git(Path::new(env!("CARGO_MANIFEST_DIR")));
         assert!(ramas.iter().any(|r| r == "main"), "{ramas:?}");
     }

@@ -30,6 +30,9 @@ const CABECERA: &str = "\
 ";
 
 const DE_INICIO: &str = "\
+[Actualizar el sistema]
+sudo dnf upgrade --refresh
+
 [Buscar texto en archivos]
 grep -rn --color=always \"{{texto}}\" {{carpeta:.}}
 
@@ -189,7 +192,8 @@ mod pruebas {
     fn leer_y_escribir() {
         let lista = leer_texto(DE_INICIO);
         assert!(lista.len() >= 6);
-        assert_eq!(lista[0].nombre, "Buscar texto en archivos");
+        assert_eq!(lista[0].nombre, "Actualizar el sistema");
+        assert_eq!(lista[0].orden, "sudo dnf upgrade --refresh");
         // Ida y vuelta: lo escrito se lee igual.
         assert_eq!(leer_texto(&escribir_texto(&lista)), lista);
         let varias = leer_texto("# hola\n[Dos líneas]\necho uno\n# no es comentario\necho dos\n\n[Vacía]\n\n");

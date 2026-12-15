@@ -1,5 +1,5 @@
 //! Agente de polkit propio: la ventana que pide la contraseña cuando un
-//! programa necesita permisos de administrador (pkexec, UDisks, Escudo…).
+//! programa necesita permisos de administrador (pkexec, UDisks…).
 //!
 //! La interfaz `org.freedesktop.PolicyKit1.AuthenticationAgent` se atiende
 //! aquí con gio; la comprobación de la contraseña la hace `PolkitAgentSession`

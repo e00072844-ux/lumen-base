@@ -17,12 +17,13 @@ use std::rc::Rc;
 use std::time::Duration;
 
 /// (id, nombre, icono). El id sirve para abrir una página con `lumen ajustes ID`.
-const PAGINAS: [(&str, &str, &str); 11] = [
+const PAGINAS: &[(&str, &str, &str)] = &[
     ("red", "Red", "network-wireless-symbolic"),
     ("pantalla", "Pantalla y brillo", "video-display-symbolic"),
     ("vista", "Protector de la vista", "night-light-symbolic"),
     ("apariencia", "Apariencia", "preferences-desktop-appearance-symbolic"),
     ("barra", "Barra y avisos", "view-continuous-symbolic"),
+    ("accesos", "Accesos rápidos", "view-paged-symbolic"),
     ("dock", "Dock", "view-app-grid-symbolic"),
     ("ventanas", "Ventanas", "view-grid-symbolic"),
     ("entrada", "Teclado y ratón", "input-keyboard-symbolic"),
@@ -95,7 +96,7 @@ fn montar(app: &gtk::Application, inicial: &str) {
     // Las páginas se construyen la primera vez que se abren: algunas leen el
     // equipo (redes, pantallas) y así la ventana aparece enseguida.
     let hechas: Rc<RefCell<Vec<&'static str>>> = Rc::default();
-    for (_, nombre, icono) in PAGINAS {
+    for &(_, nombre, icono) in PAGINAS {
         let fila = gtk::Box::new(gtk::Orientation::Horizontal, 12);
         fila.append(&gtk::Image::from_icon_name(icono));
         fila.append(&gtk::Label::new(Some(nombre)));
@@ -113,6 +114,7 @@ fn montar(app: &gtk::Application, inicial: &str) {
                     "vista" => crate::ajustes_pantalla::vista(),
                     "apariencia" => apariencia(),
                     "barra" => barra(),
+                    "accesos" => accesos(),
                     "dock" => dock(),
                     "ventanas" => ventanas(),
                     "entrada" => entrada(),
@@ -671,6 +673,12 @@ fn barra() -> gtk::Widget {
         "CPU, memoria, red y discos; se elige qué ver desde su globo.",
         &interruptor(a.barra_recursos, |v| cambiar(|a| a.barra_recursos = v)),
     );
+    fila(
+        &t,
+        "Música",
+        "Un botón con lo que suena y sus controles. Solo sale mientras hay algo puesto.",
+        &interruptor(a.barra_musica, |v| cambiar(|a| a.barra_musica = v)),
+    );
 
     let t = grupo(&p, "Reloj");
     fila(
@@ -725,6 +733,22 @@ fn barra() -> gtk::Widget {
         "Avisa al conectar o quitar un USB o disco externo, con botones para abrirlo o expulsarlo.",
         &interruptor(a.aviso_usb, |v| cambiar(|a| a.aviso_usb = v)),
     );
+    p.upcast()
+}
+
+// ── Accesos rápidos ────────────────────────────────────────────────────────
+
+/// Qué botones salen en el panel de accesos rápidos y en qué orden. Es el mismo
+/// editor que abre el lápiz del propio panel.
+fn accesos() -> gtk::Widget {
+    let p = pagina();
+    nota(
+        &p,
+        "Los botones del panel de la barra (Wi-Fi, Bluetooth, No molestar…). Sube, baja, quita o \
+         añade; el panel cambia al momento. También se puede desde el lápiz del propio panel.",
+    );
+    let editor = crate::accesos::editor(|lista| cambiar(|a| a.centro_teclas = lista));
+    p.append(&editor.caja);
     p.upcast()
 }
 
@@ -1645,17 +1669,48 @@ fn energia() -> gtk::Widget {
 
     let minutos = [(0, "Nunca"), (2, "2 min"), (5, "5 min"), (10, "10 min"), (15, "15 min"), (30, "30 min")];
     let t = grupo(&p, "Inactividad");
+    let aparte = gtk::Switch::new();
+    aparte.set_active(a.bateria_aparte);
+    fila(
+        &t,
+        "Tiempos aparte con batería",
+        "Unos tiempos con el cargador puesto y otros cuando va solo con batería.",
+        &aparte,
+    );
+    fila(
+        &t,
+        "Atenuar antes de apagar la pantalla",
+        "Medio minuto antes baja el brillo, como aviso. Al mover el ratón vuelve.",
+        &interruptor(a.atenuar, |v| cambiar(|a| a.atenuar = v)),
+    );
+    fila(
+        &t,
+        "Bloquear al suspender",
+        "También al cerrar la tapa.",
+        &interruptor(a.bloquear_al_suspender, |v| cambiar(|a| a.bloquear_al_suspender = v)),
+    );
+    let ahora = boton("Bloquear ahora", |b| {
+        if !crate::orden("bloquear") {
+            b.set_label("Solo dentro de la sesión Lumen");
+        }
+    });
+    fila(&t, "Bloquear la sesión", "Super+Alt+L", &ahora);
+
+    // Título propio (no el de `grupo`) para poder cambiarlo: «Con el cargador · ahora».
+    let titulo = |texto: &str| {
+        let l = gtk::Label::new(Some(texto));
+        l.add_css_class("ajustes-grupo");
+        l.set_halign(gtk::Align::Start);
+        p.append(&l);
+        l
+    };
+    let titulo_cargador = titulo("Tiempos de espera");
+    let t = grupo(&p, "");
     fila(
         &t,
         "Apagar la pantalla",
         "",
         &opciones(&minutos, a.pantalla_min, |v| cambiar(|a| a.pantalla_min = v)),
-    );
-    fila(
-        &t,
-        "Atenuar antes de apagarla",
-        "Medio minuto antes baja el brillo, como aviso. Al mover el ratón vuelve.",
-        &interruptor(a.atenuar, |v| cambiar(|a| a.atenuar = v)),
     );
     fila(
         &t,
@@ -1673,36 +1728,67 @@ fn energia() -> gtk::Widget {
             |v| cambiar(|a| a.suspender_min = v),
         ),
     );
+
+    let titulo_bateria = titulo("Solo con batería");
+    let t_bat = grupo(&p, "");
     fila(
-        &t,
-        "Bloquear al suspender",
-        "También al cerrar la tapa.",
-        &interruptor(a.bloquear_al_suspender, |v| cambiar(|a| a.bloquear_al_suspender = v)),
+        &t_bat,
+        "Apagar la pantalla",
+        "",
+        &opciones(&minutos, a.bat_pantalla_min, |v| cambiar(|a| a.bat_pantalla_min = v)),
     );
+    fila(
+        &t_bat,
+        "Bloquear",
+        "",
+        &opciones(&minutos, a.bat_bloquear_min, |v| cambiar(|a| a.bat_bloquear_min = v)),
+    );
+    fila(
+        &t_bat,
+        "Suspender",
+        "",
+        &opciones(
+            &[(0, "Nunca"), (5, "5 min"), (10, "10 min"), (15, "15 min"), (30, "30 min"), (60, "1 h")],
+            a.bat_suspender_min,
+            |v| cambiar(|a| a.bat_suspender_min = v),
+        ),
+    );
+
     let aviso = nota(&p, "");
-    let avisar = move |a: &Ajustes| {
-        aviso.set_text(if a.bloquear_min == 0 {
-            "Sin bloqueo automático, cualquiera puede usar la sesión si te vas."
+    // Títulos, grupo de batería y aviso según el interruptor y el cargador.
+    let pintar = move |a: &Ajustes, con_bateria: bool| {
+        titulo_bateria.set_visible(a.bateria_aparte);
+        t_bat.set_visible(a.bateria_aparte);
+        if a.bateria_aparte {
+            let (cargador, bateria) = if con_bateria { ("", " · ahora") } else { (" · ahora", "") };
+            titulo_cargador.set_text(&format!("Con el cargador{cargador}"));
+            titulo_bateria.set_text(&format!("Solo con batería{bateria}"));
+        } else {
+            titulo_cargador.set_text("Tiempos de espera");
+        }
+        let (bloquear, _, _) = crate::reposo::tiempos(a, con_bateria);
+        aviso.set_text(if bloquear == 0 {
+            "Ahora no se bloquea sola: si te vas, cualquiera puede usar la sesión."
         } else {
             ""
         });
     };
-    avisar(&a);
-    // Se repasa cada poco por si cambió desde la propia página.
+    pintar(&a, crate::reposo::con_bateria());
+    aparte.connect_active_notify(|s| {
+        let v = s.is_active();
+        cambiar(|a| a.bateria_aparte = v);
+    });
+    // Se repasa cada poco por si cambió desde la propia página o se enchufó el cargador.
     let debil = p.downgrade();
     glib::timeout_add_local(Duration::from_millis(600), move || {
-        if debil.upgrade().is_none() {
+        let Some(p) = debil.upgrade() else {
             return glib::ControlFlow::Break;
+        };
+        if p.is_mapped() {
+            pintar(&ajustes::actual(), crate::reposo::con_bateria());
         }
-        avisar(&ajustes::actual());
         glib::ControlFlow::Continue
     });
-    let ahora = boton("Bloquear ahora", |b| {
-        if !crate::orden("bloquear") {
-            b.set_label("Solo dentro de la sesión Lumen");
-        }
-    });
-    fila(&t, "Bloquear la sesión", "Super+Alt+L", &ahora);
 
     let datos = bateria();
     if !datos.is_empty() {
@@ -1727,7 +1813,7 @@ fn energia() -> gtk::Widget {
         // Proteger la batería: lo aplica UPower con los límites del sistema
         // (CHARGE_LIMIT, normalmente 75–80 %); polkit lo permite a la sesión
         // activa sin contraseña. El firmware lo recuerda.
-        if let Some((ruta, activo, fin)) = upower_limite() {
+        if let Some((ruta, activo, fin)) = sistema::limite_carga() {
             let aviso = nota(&p, "");
             let s = gtk::Switch::new();
             s.set_active(activo);
@@ -1781,46 +1867,6 @@ fn energia() -> gtk::Widget {
         }
     }
     p.upcast()
-}
-
-/// Batería que admite límite de carga según UPower:
-/// (ruta D-Bus, límite activado, % donde para de cargar).
-fn upower_limite() -> Option<(String, bool, u32)> {
-    let bus = gio::bus_get_sync(gio::BusType::System, gio::Cancellable::NONE).ok()?;
-    let llamar = |ruta: &str, interfaz: &str, metodo: &str, args: glib::Variant| {
-        bus.call_sync(
-            Some("org.freedesktop.UPower"),
-            ruta,
-            interfaz,
-            metodo,
-            Some(&args),
-            None,
-            gio::DBusCallFlags::NONE,
-            2000,
-            gio::Cancellable::NONE,
-        )
-        .ok()
-    };
-    let lista = llamar("/org/freedesktop/UPower", "org.freedesktop.UPower", "EnumerateDevices", ().to_variant())?;
-    let rutas = lista.child_value(0);
-    let prop = |ruta: &str, nombre: &str| {
-        llamar(
-            ruta,
-            "org.freedesktop.DBus.Properties",
-            "Get",
-            ("org.freedesktop.UPower.Device", nombre).to_variant(),
-        )
-        .and_then(|v| v.child_value(0).as_variant())
-    };
-    (0..rutas.n_children()).find_map(|i| {
-        let ruta = rutas.child_value(i).str()?.to_string();
-        if prop(&ruta, "ChargeThresholdSupported")?.get::<bool>() != Some(true) {
-            return None;
-        }
-        let activo = prop(&ruta, "ChargeThresholdEnabled").and_then(|v| v.get::<bool>()).unwrap_or(false);
-        let fin = prop(&ruta, "ChargeEndThreshold").and_then(|v| v.get::<u32>()).filter(|f| *f > 0 && *f <= 100);
-        Some((ruta, activo, fin.unwrap_or(80)))
-    })
 }
 
 // ── Acerca de ──────────────────────────────────────────────────────────────

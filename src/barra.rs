@@ -196,6 +196,7 @@ impl Barra {
             der.append(&bandeja.caja);
         }
         der.append(&crate::captura::indicador());
+        der.append(&crate::musica::boton());
         der.append(&crate::recursos::boton());
         let estado = gtk::Button::new();
         estado.add_css_class("estado");

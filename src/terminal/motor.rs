@@ -242,6 +242,7 @@ impl Motor {
         };
         let pty = tty::new(&opciones, tam.ventana(), 0)?;
         let pid = pty.child().id() as i32;
+        en_su_grupo(pid);
         let pendiente = Arc::new(AtomicBool::new(false));
         let ordenes: Arc<Mutex<Ordenes>> = Arc::default();
 
@@ -376,6 +377,21 @@ fn vivo(pid: i32) -> bool {
     r == 0 && unsafe { info.si_pid() } == 0
 }
 
+/// Cada pestaña (cada shell) en su propio grupo de systemd
+/// (`lumen-pestana-<pid>.scope`): así se puede pausar o cerrar solo esa
+/// pestaña con todo lo que lanzó, sin tocar la terminal ni las demás.
+/// En un hilo: hablar con systemd no debe frenar la ventana.
+fn en_su_grupo(pid: i32) {
+    if pid <= 0 || cfg!(test) || !crate::grupos::hay_systemd() {
+        return;
+    }
+    let _ = std::thread::Builder::new().name("lumen-pty-grupo".into()).spawn(move || {
+        let unidad = format!("lumen-pestana-{pid}.scope");
+        if let Err(e) = crate::grupos::crear_scope_con(&unidad, &[pid], "Pestaña de la terminal de Lumen") {
+            eprintln!("terminal: no pude poner la pestaña {pid} en su grupo ({e})");
+        }
+    });
+}
 
 /// Segundos que se le dan al shell para irse por las buenas.
 const PLAZO_CIERRE: std::time::Duration = std::time::Duration::from_secs(2);

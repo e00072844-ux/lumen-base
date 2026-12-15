@@ -210,7 +210,7 @@ pub fn guardar_favoritos(lista: &[String]) {
 
 // ── Preferencias de la terminal (clave = valor) ───────────────────────
 
-/// El archivo de las preferencias (el tema lo comparten terminal y BIAcodigo).
+/// El archivo de las preferencias (el tema lo comparten terminal y Código de Lumen).
 pub fn ruta_opciones() -> PathBuf {
     archivo_opciones()
 }
@@ -286,8 +286,10 @@ mod pruebas {
         assert_eq!(rama_de_head("ref: refs/heads/feat/x").as_deref(), Some("feat/x"));
         assert_eq!(rama_de_head("0123456789abcdef0123").as_deref(), Some("0123456"));
         assert_eq!(rama_de_head("basura"), None);
-        // Este mismo repositorio está en git.
-        assert!(rama_git(env!("CARGO_MANIFEST_DIR")).is_some());
+        // Este mismo repositorio, si se compila desde git (no desde un .tar.gz).
+        if std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/.git")).exists() {
+            assert!(rama_git(env!("CARGO_MANIFEST_DIR")).is_some());
+        }
         assert_eq!(rama_git("/"), None);
     }
 

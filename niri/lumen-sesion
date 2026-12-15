@@ -1,0 +1,179 @@
+#!/bin/sh
+# Arranca una sesión de LUMEN: niri con la configuración de Lumen.
+# Desde una consola de texto: lumen-sesion. Desde una pantalla de inicio de sesión,
+# la sesión «Lumen» (lumen.desktop) llama a este mismo archivo.
+# instalar.sh lo copia a ~/.local/bin poniendo la ruta real en NIRI_CONFIG.
+export NIRI_CONFIG="@NIRI_CONFIG@"
+
+# niri-session llama a «systemctl --user import-environment» sin lista y systemd avisa
+# «... is deprecated» en la consola. Es inofensivo; su salida va a un registro en vez de
+# a la pantalla (con systemd, lo de niri va al journal: journalctl --user -u niri -b).
+# El registro del intento anterior se guarda en sesion.log.anterior.
+DIR="${XDG_STATE_HOME:-$HOME/.local/state}/lumen"
+LOG="$DIR/sesion.log"
+SIN_PANTALLA="$DIR/sesion.sin-pantalla"
+# Cómo terminó niri. Va en un archivo porque kmscon-launch-gui (abajo) siempre sale con 0.
+RESULTADO="$DIR/sesion.resultado"
+mkdir -p "$DIR"
+[ -f "$LOG" ] && mv -f "$LOG" "$LOG.anterior"
+rm -f "$SIN_PANTALLA" "$RESULTADO"
+
+# Comprobaciones antes de arrancar: si algo falta, decirlo en vez de no abrir nada.
+falla() { echo "lumen-sesion: $*" >&2; exit 1; }
+command -v niri >/dev/null 2>&1 || falla "no encuentro niri. ¿Está instalado?"
+[ -z "$WAYLAND_DISPLAY" ] || falla "ya estás dentro de una sesión gráfica. Para probar en una ventana: niri -c $NIRI_CONFIG"
+[ -n "$XDG_RUNTIME_DIR" ] || falla "falta XDG_RUNTIME_DIR: elogind no abrió tu sesión. Comprueba que elogind está encendido (ls /var/service) y vuelve a entrar en la consola con tu usuario (no con su ni por ssh)."
+
+CON_SYSTEMD=
+if command -v niri-session >/dev/null 2>&1 && systemctl --user show-environment >/dev/null 2>&1; then
+    CON_SYSTEMD=1
+    # niri-session solo diría «A niri session is already running» y nada más.
+    if systemctl --user -q is-active niri.service; then
+        falla "ya hay un niri en marcha (de un intento anterior o en otra consola).
+Si no lo estás usando, apágalo y vuelve a probar:
+    systemctl --user stop niri.service"
+    fi
+fi
+
+# Fedora 44 y las más nuevas usan kmscon como consola de texto: dibuja la pantalla él
+# mismo y no la suelta si no se le pide (niri decía «Device or resource busy» y se
+# quedaba sin pantalla, sin que se viera nada). kmscon deja en KMS_START_SCRIPT su
+# ayudante (kmscon-launch-gui), que le pide soltarla, arranca el programa y se la
+# devuelve al terminar. Solo sirve si la salida es la propia consola de kmscon.
+KMSCON=
+if [ -n "$KMS_START_SCRIPT" ] && [ -t 1 ] && command -v "$KMS_START_SCRIPT" >/dev/null 2>&1; then
+    KMSCON=$KMS_START_SCRIPT
+fi
+
+INICIO=$(date +%s)
+
+# Lo que niri avisó en este intento (WARN y ERROR), sin la fecha y sin repetir.
+avisos_de_niri() {
+    if [ -n "$CON_SYSTEMD" ]; then
+        journalctl --user -u niri.service -b -o cat --no-pager --since "@$INICIO" 2>/dev/null
+    else
+        cat "$LOG"
+    fi | grep -E ' (WARN|ERROR) ' | grep -vE 'import environment shell|running as a session but' |
+        sed 's/^[0-9TZ:.-]* *//' | awk '!visto[$0]++'
+}
+
+# Si niri arranca pero no encuentra ninguna pantalla que pueda usar (una máquina virtual
+# sin aceleración 3D, una consola que no la suelta…), se queda en marcha sin enseñar
+# nada y parece colgado. Esto le pregunta qué pantallas tiene; si durante 5 s seguidos
+# contesta que ninguna Y además avisó de que no pudo abrir la tarjeta gráfica, lo
+# cierra y deja una marca para explicar el porqué al salir. (Sin ese aviso no se toca:
+# un monitor apagado o desenchufado también da «ninguna pantalla», y es normal.)
+vigilar_pantallas() {
+    vacias=0
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25; do
+        sleep 1
+        if [ -n "$CON_SYSTEMD" ]; then
+            pid=$(systemctl --user show -p MainPID --value niri.service 2>/dev/null)
+        else
+            pid=$(pgrep -n -u "$(id -u)" -x niri 2>/dev/null)
+        fi
+        [ -n "$pid" ] && [ "$pid" != 0 ] || continue
+        # El socket de cada niri lleva su número de proceso: así no se pregunta a otro.
+        for sock in "$XDG_RUNTIME_DIR"/niri.*."$pid".sock; do :; done
+        [ -S "$sock" ] || continue
+        salida=$(NIRI_SOCKET="$sock" niri msg --json outputs 2>/dev/null) || continue
+        if [ "$salida" != "{}" ]; then
+            return 0
+        fi
+        vacias=$((vacias + 1))
+        [ "$vacias" -ge 5 ] || continue
+        avisos_de_niri | grep -qiE 'error adding|failed to (open|initialize)|resource busy|no allocator' ||
+            return 0
+        : >"$SIN_PANTALLA"
+        if [ -n "$CON_SYSTEMD" ]; then
+            systemctl --user stop niri.service
+        else
+            NIRI_SOCKET="$sock" niri msg action quit --skip-confirmation
+        fi
+        return 0
+    done
+}
+
+# Ctrl+C mientras niri arranca (si no sale nada, es lo que uno hace): niri-session se
+# corta sin recoger, así que niri seguiría en marcha sin que se vea, su WAYLAND_DISPLAY
+# se quedaría en systemd (el siguiente niri lo hereda) y kmscon no recuperaría la
+# pantalla (la consola se quedaba bloqueada). Se recoge aquí lo que haría niri-session.
+cortado() {
+    [ -n "$VIGIA" ] && kill "$VIGIA" 2>/dev/null
+    if [ -n "$CON_SYSTEMD" ]; then
+        systemctl --user stop niri.service 2>/dev/null
+        systemctl --user start --job-mode=replace-irreversibly niri-shutdown.target 2>/dev/null
+        systemctl --user unset-environment WAYLAND_DISPLAY DISPLAY XDG_SESSION_TYPE \
+            XDG_CURRENT_DESKTOP NIRI_SOCKET NIRI_CONFIG KMS_START_SCRIPT 2>/dev/null
+    fi
+    [ -n "$KMSCON" ] && printf '\033]setForeground\a'
+    echo "lumen-sesion: cortado con Ctrl+C. niri está apagado; los detalles: $LOG" >&2
+    exit 130
+}
+trap cortado INT
+
+vigilar_pantallas >/dev/null 2>&1 &
+VIGIA=$!
+
+if [ -n "$CON_SYSTEMD" ]; then
+    # shellcheck disable=SC2016 # $1 y $2 se expanden dentro de sh -c
+    $KMSCON sh -c 'niri-session >"$1" 2>&1; echo $? >"$2"' sh "$LOG" "$RESULTADO"
+    systemctl --user unset-environment NIRI_CONFIG KMS_START_SCRIPT
+else
+    # Sin systemd nadie arranca el sonido: se hace aquí, dentro del mismo bus de
+    # D-Bus que niri. Alpine trae pipewire-launcher (pipewire + wireplumber +
+    # pipewire-pulse); en Void, pipewire arranca los otros dos (ver DEPENDENCIAS.md).
+    ARRANQUE='if ! pgrep -u "$(id -u)" -x pipewire >/dev/null 2>&1; then
+        if [ -x /usr/libexec/pipewire-launcher ]; then /usr/libexec/pipewire-launcher &
+        elif command -v pipewire >/dev/null 2>&1; then pipewire & fi
+    fi
+    exec niri --session'
+    if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
+        CON_BUS=dbus-run-session
+    else
+        CON_BUS=
+    fi
+    # shellcheck disable=SC2016
+    $KMSCON sh -c '$3 sh -c "$4" >"$1" 2>&1; echo $? >"$2"' sh "$LOG" "$RESULTADO" "$CON_BUS" "$ARRANQUE"
+fi
+kill "$VIGIA" 2>/dev/null
+ESTADO=$(cat "$RESULTADO" 2>/dev/null)
+rm -f "$RESULTADO"
+case $ESTADO in '' | *[!0-9]*) ESTADO=1 ;; esac
+
+if [ -e "$SIN_PANTALLA" ]; then
+    rm -f "$SIN_PANTALLA"
+    AVISOS=$(avisos_de_niri | head -n 10)
+    {
+        echo "lumen-sesion: niri arrancó pero no encontró ninguna pantalla que pueda usar, así que lo cerré."
+        case $AVISOS in
+            *"software EGL"* | *"no allocator"*)
+                echo "  Tu tarjeta gráfica no tiene aceleración (niri no dibuja por software)."
+                echo "  · En una máquina virtual: enciende la aceleración 3D (en QEMU/virt-manager,"
+                echo "    vídeo Virtio con 3D y pantalla SPICE con OpenGL) y vuelve a arrancarla."
+                echo "  · En un equipo de verdad: falta el controlador de la tarjeta (mesa)."
+                ;;
+            *"resource busy"*)
+                echo "  Otro programa tiene la tarjeta gráfica agarrada (¿otra sesión gráfica"
+                echo "  abierta, o una consola gráfica como kmscon?)."
+                ;;
+        esac
+        if [ -n "$AVISOS" ]; then
+            echo "  Lo que dijo niri:"
+            echo "$AVISOS" | sed 's/^/    /'
+        fi
+    } >&2
+    exit 1
+fi
+
+# Si niri se cerró con error, enseñar el porqué aquí mismo.
+if [ "$ESTADO" -ne 0 ]; then
+    echo "lumen-sesion: niri se cerró con error ($ESTADO). Últimas líneas de $LOG:" >&2
+    tail -n 25 "$LOG" >&2
+    AVISOS=$(avisos_de_niri | head -n 10)
+    if [ -n "$CON_SYSTEMD" ] && [ -n "$AVISOS" ]; then
+        echo "Lo que dijo niri:" >&2
+        echo "$AVISOS" | sed 's/^/    /' >&2
+    fi
+fi
+exit "$ESTADO"

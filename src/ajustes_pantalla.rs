@@ -8,7 +8,7 @@
 use crate::ajustes::{self, Ajustes};
 use crate::ajustes_ui::{boton, cambiar, desplegable, fila, grupo, interruptor, nota, opciones, opciones_txt, pagina, ventana};
 use crate::centro::Deslizador;
-use crate::formulario::Dialogo;
+use crate::disco::Dialogo;
 use crate::niri_conf::{self, Salida};
 use crate::sistema::{self, en_hilo};
 use gtk::glib;

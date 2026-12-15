@@ -1,9 +1,9 @@
 //! Terminal de Lumen (`lumen terminal`), escrita en Rust de arriba abajo:
 //! el motor es `alacritty_terminal` y el dibujo es nuestro. Sustituyó a la
-//! de VTE el 2026-11-20. Cómo está hecha y qué hace: `PLAN-TERMINAL.md`.
+//! de VTE el 2026-11-20.
 //!
 //! Ventana → pestañas → paneles (un árbol de `gtk::Paned`), con barra
-//! lateral, barra de estado, editor de órdenes, bloques, paleta y BIA.
+//! lateral, barra de estado, editor de órdenes, bloques y paleta.
 
 mod cajas;
 pub mod colores;
@@ -100,13 +100,19 @@ fn archivo_sesion() -> std::path::PathBuf {
     std::path::PathBuf::from(config).join("lumen/terminal-sesion.json")
 }
 
-/// Guarda pestañas, paneles, carpetas y zoom de todas las ventanas abiertas.
+/// Guarda pestañas, paneles, carpetas y zoom de las ventanas abiertas, la
+/// última que se usó primero (es la única que se vuelve a abrir).
 fn guardar_sesion() {
     // Una terminal de emergencia (la principal estaba colgada) no pisa la sesión.
     if guardia::independiente() || situacion::opcion("recordar").as_deref() == Some("no") {
         return;
     }
-    let vivas: Vec<Rc<Ventana>> = VENTANAS.with(|v| v.borrow().iter().filter_map(Weak::upgrade).collect());
+    let mut vivas: Vec<Rc<Ventana>> = VENTANAS.with(|v| v.borrow().iter().filter_map(Weak::upgrade).collect());
+    // GTK da las ventanas de la que tuvo el foco más reciente a la más antigua.
+    if let Some(app) = vivas.first().and_then(|v| v.win.application()) {
+        let orden = app.windows();
+        vivas.sort_by_key(|v| orden.iter().position(|w| w == v.win.upcast_ref::<gtk::Window>()).unwrap_or(usize::MAX));
+    }
     let escala = vivas.first().map_or(1.0, |v| v.escala.get());
     let ventanas: Vec<serde_json::Value> = vivas
         .iter()
@@ -357,7 +363,7 @@ impl Ventana {
             editor_si: Cell::new(situacion::opcion("editor").as_deref() != Some("no")),
             paleta,
         });
-        // Cada minuto se guarda la sesión.
+        // Cada minuto: ¿toca apagar el modelo local por falta de uso?
         glib::timeout_add_local(Duration::from_secs(60), {
             let v = Rc::downgrade(&v);
             move || {
@@ -790,6 +796,27 @@ impl Ventana {
         );
     }
 
+    /// Una receta: se piden sus huecos y se escribe la orden (Ctrl+Intro la ejecuta).
+    fn usar_receta(self: &Rc<Self>, r: crate::recetas::Receta) {
+        let orden = crate::recetas::orden(&r, &[]);
+        if r.huecos.is_empty() {
+            self.escribir(&orden, false);
+            self.mensaje("Revisa la orden y pulsa Intro");
+            self.pintar_estado();
+            return;
+        }
+        let campos = r.huecos.iter().map(|h| (h.pregunta.clone(), h.defecto.clone())).collect();
+        let vars: Vec<String> = r.huecos.iter().map(|h| h.var.clone()).collect();
+        let detalle = if r.descripcion.is_empty() { orden } else { r.descripcion.clone() };
+        let v = Rc::downgrade(self);
+        self.paleta.abrir_formulario(&r.nombre.clone(), &detalle, campos, "Escribir en la terminal", true, move |valores, ejecutar| {
+            if let Some(v) = v.upgrade() {
+                let valores: Vec<(String, String)> = vars.iter().cloned().zip(valores.into_iter().map(|(_, x)| x)).collect();
+                v.escribir(&crate::recetas::orden(&r, &valores), ejecutar);
+            }
+        });
+    }
+
     /// Pide un nombre y guarda la orden.
     fn guardar_con_nombre(self: &Rc<Self>, orden: String) {
         let primera = orden.lines().next().unwrap_or_default();
@@ -840,11 +867,11 @@ impl Ventana {
         );
     }
 
-    /// Abre el archivo de órdenes guardadas con el editor de texto predeterminado.
+    /// Abre el archivo de órdenes guardadas en el editor de textos de Lumen.
     fn editar_guardadas(&self) {
         let _ = guardadas::todas();
         let ruta = guardadas::ruta();
-        crate::abrir_archivo(&ruta.to_string_lossy());
+        crate::abrir_modo(&["texto", &ruta.to_string_lossy()]);
     }
 
     fn poner_tema(&self, id: &str) {
@@ -995,6 +1022,18 @@ impl Ventana {
                 }
             })));
         }
+        // Las recetas (las del proyecto de la carpeta actual, primero).
+        let de_proyecto = self.carpeta_actual().and_then(|c| crate::recetas::carpeta_proyecto_de(std::path::Path::new(&c)));
+        for r in crate::recetas::todas(de_proyecto.as_deref()) {
+            let w = w.clone();
+            let titulo = format!("Receta: {}", r.nombre);
+            let detalle = r.descripcion.clone();
+            v.push(elemento(&titulo, &detalle, "", "system-run-symbolic", 1, Rc::new(move || {
+                if let Some(v) = w.upgrade() {
+                    v.usar_receta(r.clone());
+                }
+            })));
+        }
         for c in situacion::favoritos() {
             let w = w.clone();
             let titulo = format!("Ir a {}", situacion::carpeta_corta(&c));
@@ -1007,7 +1046,7 @@ impl Ventana {
         }
         {
             let w = w.clone();
-            v.push(elemento("Atajos de teclado", "todos los de la terminal y BIAcodigo", "Ctrl+?", "input-keyboard-symbolic", 3, Rc::new(move || {
+            v.push(elemento("Atajos de teclado", "todos los de la terminal y Código de Lumen", "Ctrl+?", "input-keyboard-symbolic", 3, Rc::new(move || {
                 if let Some(v) = w.upgrade() {
                     crate::atajos::mostrar(&v.win, "terminal");
                 }
@@ -1596,7 +1635,9 @@ impl Ventana {
         self.registrar_pestana(&t);
     }
 
-    /// Abre las ventanas que había la última vez. `false` si no había nada que abrir.
+    /// Vuelve a abrir la ventana que se usó la última vez, con sus pestañas y
+    /// paneles. Solo una: si al apagar había varias, abrir la terminal al día
+    /// siguiente sacaba todas de golpe. `false` si no había nada que abrir.
     fn restaurar(app: &gtk::Application) -> bool {
         if situacion::opcion("recordar").as_deref() == Some("no") {
             return false;
@@ -1616,7 +1657,7 @@ impl Ventana {
             return false;
         }
         let escala = guardada["escala"].as_f64().unwrap_or(1.0).clamp(0.5, 3.0);
-        for valor in ventanas {
+        for valor in ventanas.into_iter().take(1) {
             let v = Ventana::construir(app);
             v.escala.set(escala);
             for p in valor["pestanas"].as_array().into_iter().flatten() {

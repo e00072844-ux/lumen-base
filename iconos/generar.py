@@ -44,52 +44,10 @@ ICONOS = {
       <circle cx="80" cy="54" r="6" {B}/>'''),
     "Pulso": ("#57e389", "#26a269", f'''
       <path d="M28 66h16l8-20 12 40 10-28 6 8h20" {T}/>'''),
-    "Escudo": ("#ffa348", "#c64600", f'''
-      <path d="M64 30l28 10v22c0 18-12 31-28 36-16-5-28-18-28-36V40z" {T}/>
-      <path d="M38 56h52M44 72h40M64 56v16M54 40v16M74 40v16M54 72v14M74 72v14" {T5}/>'''),
     "Disco": ("#9a9996", "#5e5c64", f'''
       <rect x="32" y="40" width="64" height="48" rx="10" {T}/>
       <path d="M32 70h64" {T5}/>
       <circle cx="82" cy="79" r="4" fill="#8ff0a4"/>'''),
-    "Pak": ("#3584e4", "#9141ac", f'''
-      <path d="M40 50h48l-4 40H44z" {T}/>
-      <path d="M52 50v-6a12 12 0 0 1 24 0v6" {T}/>'''),
-    "Vm": ("#3584e4", "#1a5fb4", f'''
-      <rect x="28" y="34" width="72" height="48" rx="8" {T}/>
-      <rect x="44" y="46" width="40" height="24" rx="4" {T5}/>
-      <path d="M52 96h24M64 82v14" {T}/>'''),
-    "Respaldo": ("#33d17a", "#1a7f50", f'''
-      <path d="M38 62a26 26 0 1 1 8 20" {T}/>
-      <path d="M28 54l10 10 10-10" {T}/>
-      <path d="M64 50v14l9 7" {T}/>'''),
-    "Boveda": ("#f8e45c", "#e5a50a", '''
-      <rect x="38" y="58" width="52" height="38" rx="8" fill="none" stroke="#3d3846" stroke-width="7" stroke-linejoin="round"/>
-      <path d="M50 58v-10a14 14 0 0 1 28 0v10" fill="none" stroke="#3d3846" stroke-width="7" stroke-linecap="round"/>
-      <path d="M64 72v10" fill="none" stroke="#3d3846" stroke-width="7" stroke-linecap="round"/>'''),
-    "Cve": ("#f66151", "#a51d2d", f'''
-      <path d="M64 30l28 10v22c0 18-12 31-28 36-16-5-28-18-28-36V40z" {T}/>
-      <path d="M50 63l10 10 18-20" {T}/>'''),
-    "Dns": ("#2ec2b3", "#1a6d7d", f'''
-      <path d="M32 40h64L72 66v22l-16 8V66z" {T}/>'''),
-    "Nexo": ("#62a0ea", "#9141ac", f'''
-      <circle cx="40" cy="64" r="10" {T}/>
-      <circle cx="88" cy="42" r="10" {T}/>
-      <circle cx="88" cy="86" r="10" {T}/>
-      <path d="M49 59l30-12M49 69l30 12" {T5}/>'''),
-    "Vigias": ("#f8b84e", "#c64600", f'''
-      <path d="M24 64c10-18 24-27 40-27s30 9 40 27c-10 18-24 27-40 27S34 82 24 64z" {T}/>
-      <circle cx="64" cy="64" r="11" {B}/>'''),
-    "Laboratorio": ("#f5c26b", "#b5651d", f'''
-      <rect x="30" y="38" width="68" height="44" rx="6" {T}/>
-      <path d="M52 94h24M64 82v12" {T}/>
-      <path d="M50 60l9 8 18-16" {T5}/>'''),
-    "Descargas": ("#f66151", "#a51d2d", f'''
-      <path d="M64 30v44" {T}/>
-      <path d="M46 58l18 18 18-18" {T}/>
-      <path d="M34 80v6a8 8 0 0 0 8 8h44a8 8 0 0 0 8-8v-6" {T}/>'''),
-    "Bia": ("#78aeed", "#9141ac", f'''
-      <circle cx="64" cy="64" r="28" {T}/>
-      <path d="M64 46l4.5 13.5L82 64l-13.5 4.5L64 82l-4.5-13.5L46 64l13.5-4.5z" {B}/>'''),
     "Texto": ("#5e5c64", "#3d3846", f'''
       <path d="M38 40h52M38 56h52M38 72h32M38 88h20" {T}/>
       <path d="M78 90l4-12 16-16 8 8-16 16z" fill="#78aeed"/>'''),
@@ -100,11 +58,6 @@ ICONOS = {
     "Anotar": ("#f5c211", "#e66100", f'''
       <rect x="28" y="36" width="60" height="50" rx="8" {T5}/>
       <path d="M62 96l5-15 26-26 10 10-26 26z" fill="#fff" stroke="#e66100" stroke-width="3" stroke-linejoin="round"/>'''),
-    "Mochila": ("#f66eb4", "#a3186c", f'''
-      <path d="M54 36v-3a10 10 0 0 1 20 0v3" {T5}/>
-      <rect x="34" y="36" width="60" height="60" rx="18" {T}/>
-      <path d="M46 66h36a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H46a4 4 0 0 1-4-4V70a4 4 0 0 1 4-4z" {T5}/>
-      <path d="M64 41a10 10 0 1 1 0 20a10 10 0 1 1 0-20zm0 7a3 3 0 1 0 0 6a3 3 0 1 0 0-6z" fill="#fff" fill-rule="evenodd"/>'''),
 }
 
 

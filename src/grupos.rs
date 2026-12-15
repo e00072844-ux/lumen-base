@@ -22,9 +22,15 @@ pub fn contexto() -> Option<gdk::AppLaunchContext> {
     Some(ctx)
 }
 
+/// Si el equipo arranca con systemd. Sin él (Void, Alpine…) no hay grupos
+/// que pedir: las apps se quedan en el de la interfaz, como siempre.
+pub fn hay_systemd() -> bool {
+    std::path::Path::new("/run/systemd/system").exists()
+}
+
 /// Pide a systemd (por D-Bus, sin bloquear) un scope nuevo con este proceso dentro.
 pub fn mover(pid: u32, nombre: &str) {
-    if pid == 0 {
+    if pid == 0 || !hay_systemd() {
         return;
     }
     let limpio: String = nombre
@@ -58,4 +64,35 @@ pub fn mover(pid: u32, nombre: &str) {
             },
         );
     });
+}
+
+/// Pide a systemd un scope `unidad` con estos procesos dentro y la
+/// descripción que se verá en systemd. Espera la respuesta: llamarla en un hilo.
+pub fn crear_scope_con(unidad: &str, pids: &[i32], descripcion: &str) -> Result<(), String> {
+    if !hay_systemd() {
+        return Err("sin systemd".into());
+    }
+    let bus = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE).map_err(|e| e.to_string())?;
+    let lista: Vec<u32> = pids.iter().map(|p| *p as u32).collect();
+    let propiedades: Vec<(String, glib::Variant)> = vec![
+        ("PIDs".into(), lista.to_variant()),
+        ("Slice".into(), "app.slice".to_variant()),
+        ("CollectMode".into(), "inactive-or-failed".to_variant()),
+        ("Description".into(), descripcion.to_variant()),
+    ];
+    let aux: Vec<(String, Vec<(String, glib::Variant)>)> = Vec::new();
+    let args = (unidad.to_string(), "fail".to_string(), propiedades, aux).to_variant();
+    bus.call_sync(
+        Some("org.freedesktop.systemd1"),
+        "/org/freedesktop/systemd1",
+        "org.freedesktop.systemd1.Manager",
+        "StartTransientUnit",
+        Some(&args),
+        None,
+        gio::DBusCallFlags::NONE,
+        5000,
+        gio::Cancellable::NONE,
+    )
+    .map(|_| ())
+    .map_err(|e| e.to_string())
 }

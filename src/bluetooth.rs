@@ -6,6 +6,7 @@ use gtk::{gio, glib};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 const BLUEZ: &str = "org.bluez";
 const DISPOSITIVO: &str = "org.bluez.Device1";
@@ -26,6 +27,87 @@ const AGENTE_XML: &str = r#"<node><interface name="org.bluez.Agent1">
 <method name="AuthorizeService"><arg type="o" direction="in"/><arg type="s" direction="in"/></method>
 <method name="Cancel"/>
 </interface></node>"#;
+
+type Objetos = Vec<(String, HashMap<String, HashMap<String, glib::Variant>>)>;
+
+/// Respuesta de GetManagedObjects → (ruta, interfaz → propiedades).
+fn desglosar(resp: &glib::Variant) -> Objetos {
+    if resp.n_children() != 1 {
+        return Vec::new();
+    }
+    let mapa = resp.child_value(0);
+    (0..mapa.n_children())
+        .filter_map(|i| {
+            let entrada = mapa.child_value(i);
+            let ruta = entrada.child_value(0).str()?.to_string();
+            Some((ruta, entrada.child_value(1).get()?))
+        })
+        .collect()
+}
+
+/// Nombres de los aparatos conectados ahora mismo. Espera la respuesta (como
+/// mucho 2 s): es para el hilo que vigila el equipo, no para la interfaz.
+/// No despierta a bluetoothd si no está en marcha.
+pub fn conectados() -> Vec<String> {
+    static BUS: OnceLock<Option<gio::DBusConnection>> = OnceLock::new();
+    let Some(bus) = BUS.get_or_init(|| gio::bus_get_sync(gio::BusType::System, gio::Cancellable::NONE).ok())
+    else {
+        return Vec::new();
+    };
+    let Ok(resp) = bus.call_sync(
+        Some(BLUEZ),
+        "/",
+        "org.freedesktop.DBus.ObjectManager",
+        "GetManagedObjects",
+        None,
+        None,
+        gio::DBusCallFlags::NO_AUTO_START,
+        2000,
+        gio::Cancellable::NONE,
+    ) else {
+        return Vec::new();
+    };
+    let mut nombres: Vec<String> = desglosar(&resp)
+        .into_iter()
+        .filter_map(|(_, interfaces)| {
+            let p = interfaces.get(DISPOSITIVO)?;
+            if !p.get("Connected").and_then(|v| v.get::<bool>()).unwrap_or(false) {
+                return None;
+            }
+            let texto = |clave: &str| p.get(clave).and_then(|v| v.str().map(str::to_string));
+            texto("Name").or_else(|| texto("Alias"))
+        })
+        .collect();
+    nombres.sort();
+    nombres
+}
+
+/// Llama a `f` en cuanto un aparato se conecta o se desconecta (sin esperar
+/// a la siguiente vuelta del vigilante). Dura toda la sesión.
+pub fn al_cambiar_conexion(f: impl Fn() + 'static) {
+    thread_local! {
+        static VIGIA: RefCell<Option<(gio::DBusConnection, gio::SignalSubscription)>> = const { RefCell::new(None) };
+    }
+    let Ok(bus) = gio::bus_get_sync(gio::BusType::System, gio::Cancellable::NONE) else {
+        return;
+    };
+    let vigia = bus.subscribe_to_signal(
+        Some(BLUEZ),
+        Some(PROPIEDADES),
+        Some("PropertiesChanged"),
+        None,
+        Some(DISPOSITIVO),
+        gio::DBusSignalFlags::NONE,
+        move |senal| {
+            // (interfaz, cambiadas a{sv}, invalidadas as)
+            let cambiadas = senal.parameters.child_value(1);
+            if glib::VariantDict::new(Some(&cambiadas)).contains("Connected") {
+                f();
+            }
+        },
+    );
+    VIGIA.with(|v| *v.borrow_mut() = Some((bus, vigia)));
+}
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Aparato {
@@ -183,24 +265,14 @@ impl Bluez {
     }
 
     /// Todos los objetos de BlueZ: (ruta, interfaz → propiedades).
-    async fn objetos(&self) -> Vec<(String, HashMap<String, HashMap<String, glib::Variant>>)> {
+    async fn objetos(&self) -> Objetos {
         let Ok(resp) = self
             .llamar("/", "org.freedesktop.DBus.ObjectManager", "GetManagedObjects", None, 5)
             .await
         else {
             return Vec::new();
         };
-        if resp.n_children() != 1 {
-            return Vec::new();
-        }
-        let mapa = resp.child_value(0);
-        (0..mapa.n_children())
-            .filter_map(|i| {
-                let entrada = mapa.child_value(i);
-                let ruta = entrada.child_value(0).str()?.to_string();
-                Some((ruta, entrada.child_value(1).get()?))
-            })
-            .collect()
+        desglosar(&resp)
     }
 
     async fn adaptador(&self) -> Option<String> {

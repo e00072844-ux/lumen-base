@@ -121,7 +121,7 @@ impl Editor {
         carpeta.set_ellipsize(gtk::pango::EllipsizeMode::Start);
         let rama = gtk::Label::new(None);
         rama.add_css_class("terminal-editor-rama");
-        let ayuda = gtk::Label::new(Some("Intro ejecuta · Mayús+Intro, otra línea · Tab completa · Ctrl+R historial · # pregunta a BIA"));
+        let ayuda = gtk::Label::new(Some("Intro ejecuta · Mayús+Intro, otra línea · Tab completa · Ctrl+R historial"));
         ayuda.add_css_class("terminal-editor-ayuda");
         ayuda.set_hexpand(true);
         ayuda.set_xalign(1.0);

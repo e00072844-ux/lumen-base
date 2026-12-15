@@ -128,6 +128,8 @@ ajustes! {
     barra_bandeja: bool = true,
     /// Medidor de recursos en la barra.
     barra_recursos: bool = true,
+    /// Botón con lo que suena (solo sale si hay algo puesto).
+    barra_musica: bool = true,
     /// Tarjetas del globo de recursos (claves de `recursos::PIEZAS`, por comas).
     recursos: String = "cpu,ram,red,almacenamiento",
     /// Cifra junto al medidor: icono | cpu | cpu_ram | red
@@ -144,6 +146,10 @@ ajustes! {
     dock_fijadas: String = "",
     /// Milisegundos que espera antes de esconderse.
     dock_retardo: u32 = 450u32,
+
+    // Centro de control
+    /// Accesos rápidos del panel, en orden (ids de `accesos::TODAS`, separados por comas).
+    centro_teclas: String = crate::accesos::PREDETERMINADAS,
 
     // Avisos
     aviso_segundos: u32 = 5u32,
@@ -162,6 +168,12 @@ ajustes! {
     /// Bajar el brillo un poco antes de apagar la pantalla.
     atenuar: bool = true,
     bloquear_al_suspender: bool = true,
+    /// Con batería (sin cargador) usar los tiempos `bat_*` en vez de los de arriba.
+    bateria_aparte: bool = false,
+    /// Lo mismo que `bloquear_min`, `pantalla_min` y `suspender_min`, solo con batería.
+    bat_bloquear_min: u32 = 5u32,
+    bat_pantalla_min: u32 = 5u32,
+    bat_suspender_min: u32 = 15u32,
 
     // Protector de la vista (wlsunset)
     /// apagado | horario | siempre
@@ -324,6 +336,9 @@ impl Ajustes {
         self.bloquear_min = self.bloquear_min.min(240);
         self.pantalla_min = self.pantalla_min.min(240);
         self.suspender_min = self.suspender_min.min(600);
+        self.bat_bloquear_min = self.bat_bloquear_min.min(240);
+        self.bat_pantalla_min = self.bat_pantalla_min.min(240);
+        self.bat_suspender_min = self.bat_suspender_min.min(600);
         uno_de(&mut self.vista_modo, &["apagado", "horario", "siempre"]);
         uno_de(&mut self.grabar_audio, &["no", "equipo", "micro"]);
         self.vista_noche = self.vista_noche.clamp(1900, 6400);
